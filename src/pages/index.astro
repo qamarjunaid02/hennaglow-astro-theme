@@ -1,0 +1,48 @@
+---
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import HomeContent from '@theme/components/HomeContent.astro';
+import { ta } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+
+const locale = 'en' as const;
+const siteUrl = siteConfig.url.replace(/\/$/, '');
+
+interface FaqItem {
+  q: string;
+  a: string;
+  display?: boolean;
+}
+const faqItems = (ta<FaqItem[]>(locale, 'faq.items') ?? []).filter(
+  (item) => item.display !== false,
+);
+
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: siteConfig.name,
+  url: `${siteUrl}/`,
+  description: siteConfig.description,
+  inLanguage: 'en',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={siteConfig.title}
+  description={siteConfig.description}
+  locale={locale}
+  path="/"
+  pageKind="home"
+  extraSchema={[websiteSchema, faqSchema]}
+>
+  <HomeContent locale={locale} />
+</BaseLayout>

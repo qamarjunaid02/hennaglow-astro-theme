@@ -1,0 +1,71 @@
+---
+import type { Locale } from '@theme/i18n';
+import { t } from '@theme/i18n';
+
+export interface Props {
+  locale: Locale;
+  currentPage: number;
+  totalPages: number;
+  /** Localized base path for the listing, e.g. "/blog/" or "/ur/blog/". */
+  basePath: string;
+}
+const { locale, currentPage, totalPages, basePath } = Astro.props;
+
+function pageUrl(page: number): string {
+  return page === 1 ? basePath : `${basePath}${page}/`;
+}
+const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+---
+
+<nav class="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+  {
+    currentPage > 1 ? (
+      <a
+        href={pageUrl(currentPage - 1)}
+        class="rounded-full border border-line bg-white px-4 py-2 font-semibold text-maroon no-underline hover:border-gold"
+      >
+        ← {t(locale, 'common.prev')}
+      </a>
+    ) : (
+      <span
+        aria-disabled="true"
+        class="cursor-not-allowed rounded-full border border-line bg-white px-4 py-2 font-semibold text-[#b9a89c]"
+      >
+        ← {t(locale, 'common.prev')}
+      </span>
+    )
+  }
+  {
+    pages.map((page) => (
+      <a
+        href={pageUrl(page)}
+        aria-current={page === currentPage ? 'page' : undefined}
+        class:list={[
+          'rounded-full border px-4 py-2 font-semibold no-underline',
+          page === currentPage
+            ? 'border-maroon bg-maroon text-white'
+            : 'border-line bg-white text-maroon hover:border-gold',
+        ]}
+      >
+        {page}
+      </a>
+    ))
+  }
+  {
+    currentPage < totalPages ? (
+      <a
+        href={pageUrl(currentPage + 1)}
+        class="rounded-full border border-line bg-white px-4 py-2 font-semibold text-maroon no-underline hover:border-gold"
+      >
+        {t(locale, 'common.next')} →
+      </a>
+    ) : (
+      <span
+        aria-disabled="true"
+        class="cursor-not-allowed rounded-full border border-line bg-white px-4 py-2 font-semibold text-[#b9a89c]"
+      >
+        {t(locale, 'common.next')} →
+      </span>
+    )
+  }
+</nav>

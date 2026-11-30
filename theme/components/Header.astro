@@ -1,0 +1,131 @@
+---
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+import navigationConfig from '@theme/config/navigation.json';
+import LanguageSwitcher from '@theme/components/LanguageSwitcher.astro';
+
+export interface Props {
+  locale: Locale;
+  currentPath: string;
+}
+const { locale, currentPath } = Astro.props;
+const nav = navigationConfig.header;
+---
+
+<header class="sticky top-0 z-40 bg-white shadow-[0_1px_10px_rgba(0,0,0,0.08)]">
+  <div class="mx-auto flex max-w-[1080px] items-center justify-between gap-4 px-5 py-3.5">
+    <a
+      href={localizeUrl('/', locale)}
+      class="font-serif text-2xl font-bold text-maroon no-underline"
+      aria-label={siteConfig.name}
+    >
+      Henna<span class="text-gold">Glow</span>
+    </a>
+
+    <nav class="hidden items-center gap-6 text-[15px] md:flex" aria-label="Primary">
+      {
+        nav.map((item) => (
+          <a
+            href={localizeUrl(item.href, locale)}
+            class="text-ink no-underline hover:text-maroon"
+            aria-current={localizeUrl(item.href, locale) === localizeUrl(currentPath, locale)
+              ? 'page'
+              : undefined}
+          >
+            {t(locale, item.labelKey)}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <a
+        href={siteConfig.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden rounded-full bg-whatsapp px-5 py-2.5 font-semibold text-white no-underline sm:inline-block"
+      >
+        {t(locale, 'nav.orderWhatsApp')}
+      </a>
+      <button
+        id="mobile-menu-button"
+        type="button"
+        class="inline-flex items-center justify-center rounded-lg border border-line bg-white p-2 text-maroon md:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label="Menu"
+      >
+        <svg id="icon-open" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+        <svg id="icon-close" class="hidden h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="mobile-menu"
+    class="hidden border-t border-line bg-white md:hidden"
+    aria-hidden="true"
+  >
+    <nav class="mx-auto flex max-w-[1080px] flex-col gap-1 px-5 py-3" aria-label="Mobile">
+      {
+        nav.map((item) => (
+          <a
+            href={localizeUrl(item.href, locale)}
+            class="mobile-nav-link rounded-lg px-3 py-2.5 text-ink no-underline hover:bg-cream-2 hover:text-maroon"
+          >
+            {t(locale, item.labelKey)}
+          </a>
+        ))
+      }
+      <a
+        href={siteConfig.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mobile-nav-link mt-2 rounded-full bg-whatsapp px-5 py-2.5 text-center font-semibold text-white no-underline"
+      >
+        {t(locale, 'nav.orderWhatsApp')}
+      </a>
+      <div class="mt-3 border-t border-line pt-3">
+        <LanguageSwitcher locale={locale} currentPath={currentPath} />
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const button = document.getElementById('mobile-menu-button');
+  const menu = document.getElementById('mobile-menu');
+  const iconOpen = document.getElementById('icon-open');
+  const iconClose = document.getElementById('icon-close');
+
+  function setMenu(open: boolean): void {
+    if (!button || !menu || !iconOpen || !iconClose) return;
+    button.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-hidden', String(!open));
+    menu.classList.toggle('hidden', !open);
+    iconOpen.classList.toggle('hidden', open);
+    iconClose.classList.toggle('hidden', !open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  button?.addEventListener('click', () => {
+    const isOpen = button.getAttribute('aria-expanded') === 'true';
+    setMenu(!isOpen);
+  });
+
+  document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+    link.addEventListener('click', () => setMenu(false));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setMenu(false);
+  });
+</script>

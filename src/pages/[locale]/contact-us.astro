@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import ContactContent from '@theme/components/ContactContent.astro';
+import { getLocaleFromParams, getLocaleStaticPaths, t } from '@theme/i18n';
+
+export function getStaticPaths() {
+  return getLocaleStaticPaths();
+}
+
+const locale = getLocaleFromParams(Astro.params);
+---
+
+<BaseLayout
+  title={`${t(locale, 'contact.title')} | HennaGlow`}
+  description={t(locale, 'contact.description')}
+  locale={locale}
+  path="/contact-us/"
+  pageKind="contact"
+>
+  <ContactContent locale={locale} />
+</BaseLayout>

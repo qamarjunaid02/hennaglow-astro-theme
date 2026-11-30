@@ -1,0 +1,33 @@
+---
+import type { Locale } from '@theme/i18n';
+import { localeDisplayName } from '@theme/i18n';
+import type { Locale as LocaleType } from '@theme/i18n';
+
+export interface Props {
+  locale: Locale;
+  currentPath: string;
+}
+const { locale, currentPath } = Astro.props;
+const { localizeUrl } = await import('@theme/i18n');
+const locales: LocaleType[] = ['en', 'ur', 'ar'];
+---
+
+<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Language">
+  {
+    locales.map((loc) => (
+      <a
+        href={localizeUrl(currentPath, loc)}
+        hreflang={loc}
+        aria-current={loc === locale ? 'true' : undefined}
+        class:list={[
+          'rounded-full border px-3 py-1 text-sm no-underline',
+          loc === locale
+            ? 'border-maroon bg-maroon font-semibold text-white'
+            : 'border-line bg-white text-ink hover:border-gold hover:text-maroon',
+        ]}
+      >
+        {localeDisplayName(loc)}
+      </a>
+    ))
+  }
+</div>

@@ -1,0 +1,80 @@
+---
+import type { Locale } from '@theme/i18n';
+import { t } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+
+export interface Product {
+  id: string;
+  name: string;
+  pack: string;
+  price: number;
+  category: string;
+  stock: number;
+  image: string;
+}
+
+export interface Props {
+  locale: Locale;
+  products: Product[];
+}
+const { locale, products } = Astro.props;
+const maxPrice = Math.max(...products.map((p) => p.price), 1);
+const deliveryFee = siteConfig.deliveryFee;
+---
+
+<section class="py-14" aria-labelledby="price-table-title">
+  <div class="mx-auto max-w-[640px] text-center">
+    <h2 id="price-table-title" class="text-3xl">{t(locale, 'home.tableTitle')}</h2>
+    <p class="mt-2 text-muted">{t(locale, 'home.tableSubtitle')}</p>
+  </div>
+
+  <div class="mt-9 overflow-x-auto rounded-[18px] border border-line bg-white">
+    <table class="w-full min-w-[520px] border-collapse text-left text-[15px]">
+      <thead>
+        <tr class="border-b border-line bg-cream-2 text-maroon">
+          <th scope="col" class="px-5 py-3 font-bold">Product</th>
+          <th scope="col" class="px-5 py-3 font-bold">Pack</th>
+          <th scope="col" class="px-5 py-3 font-bold">Price</th>
+          <th scope="col" class="px-5 py-3 font-bold">Delivery</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          products.map((product, index) => (
+            <tr class={index % 2 === 1 ? 'bg-cream' : 'bg-white'}>
+              <th scope="row" class="px-5 py-3 font-semibold">
+                {product.name}
+              </th>
+              <td class="px-5 py-3">{product.pack}</td>
+              <td class="px-5 py-3 font-bold text-maroon">Rs {product.price.toLocaleString('en-PK')}</td>
+              <td class="px-5 py-3">Rs {deliveryFee.toLocaleString('en-PK')}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-8 rounded-[18px] border border-line bg-white p-6" role="group" aria-label={t(locale, 'home.tableTitle')}>
+    {
+      products.map((product) => (
+        <div class="mb-4 last:mb-0">
+          <div class="mb-1 flex items-baseline justify-between gap-3 text-[15px]">
+            <span class="font-semibold">{product.name}</span>
+            <span class="font-bold text-maroon">Rs {product.price.toLocaleString('en-PK')}</span>
+          </div>
+          <div class="h-3 overflow-hidden rounded-full bg-cream-2">
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-maroon to-maroon-3"
+              style={`width: ${Math.round((product.price / maxPrice) * 100)}%`}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      ))
+    }
+    <p class="mt-4 text-[13.5px] text-muted">
+      + Rs {deliveryFee.toLocaleString('en-PK')} delivery per order · {siteConfig.deliveryDays} · Advance Payment Only
+    </p>
+  </div>
+</section>

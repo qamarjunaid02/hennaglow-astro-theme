@@ -1,0 +1,33 @@
+---
+import type { Locale } from '@theme/i18n';
+import { t, ta } from '@theme/i18n';
+
+export interface Props {
+  locale: Locale;
+  titleKey: string;
+  descriptionKey: string;
+  sectionsKey: string;
+}
+const { locale, titleKey, descriptionKey, sectionsKey } = Astro.props;
+
+interface Section {
+  heading: string;
+  text: string;
+}
+const sections = ta<Section[]>(locale, sectionsKey) ?? [];
+---
+
+<div class="mx-auto max-w-[760px] py-14">
+  <h1 class="text-center text-4xl">{t(locale, titleKey)}</h1>
+  <p class="mt-3 text-center text-muted">{t(locale, descriptionKey)}</p>
+  <div class="mt-10 space-y-8">
+    {
+      sections.map((section) => (
+        <section>
+          <h2 class="text-2xl">{section.heading}</h2>
+          <p class="mt-2 text-muted">{section.text}</p>
+        </section>
+      ))
+    }
+  </div>
+</div>

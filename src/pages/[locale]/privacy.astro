@@ -1,0 +1,25 @@
+---
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import InfoPage from '@theme/components/InfoPage.astro';
+import { getLocaleFromParams, getLocaleStaticPaths, t } from '@theme/i18n';
+
+export function getStaticPaths() {
+  return getLocaleStaticPaths();
+}
+
+const locale = getLocaleFromParams(Astro.params);
+---
+
+<BaseLayout
+  title={`${t(locale, 'privacy.title')} | HennaGlow`}
+  description={t(locale, 'privacy.description')}
+  locale={locale}
+  path="/privacy/"
+>
+  <InfoPage
+    locale={locale}
+    titleKey="privacy.title"
+    descriptionKey="privacy.description"
+    sectionsKey="privacy.sections"
+  />
+</BaseLayout>

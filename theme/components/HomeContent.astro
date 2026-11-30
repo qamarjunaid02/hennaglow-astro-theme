@@ -1,0 +1,278 @@
+---
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t, ta } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+import productsConfig from '@theme/config/products.json';
+import HowItWorks from '@theme/components/HowItWorks.astro';
+import ChartTable from '@theme/components/ChartTable.astro';
+import Faq from '@theme/components/Faq.astro';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+
+interface Step {
+  title: string;
+  text: string;
+}
+interface WhyItem {
+  title: string;
+  text: string;
+}
+interface ReviewItem {
+  title: string;
+  text: string;
+}
+
+const steps = ta<Step[]>(locale, 'home.steps') ?? [];
+const whyItems = ta<WhyItem[]>(locale, 'home.why') ?? [];
+const reviews = ta<ReviewItem[]>(locale, 'home.reviews') ?? [];
+const trust = ta<string[]>(locale, 'home.trust') ?? [];
+const collections = ta<Record<string, string>>(locale, 'home.collections') ?? {};
+
+const products = productsConfig as Array<{
+  id: string;
+  name: string;
+  pack: string;
+  price: number;
+  category: string;
+  stock: number;
+  image: string;
+}>;
+
+function waOrderLink(productName: string): string {
+  const text = `Assalam-o-Alaikum, mujhe ${productName} order karna hai`;
+  return `https://wa.me/923462428142?text=${encodeURIComponent(text)}`;
+}
+---
+
+<!-- Hero -->
+<section class="bleed bg-gradient-to-br from-maroon via-maroon-2 to-maroon-3 py-14 text-white md:py-16">
+  <div class="mx-auto grid max-w-[1080px] items-center gap-10 px-5 md:grid-cols-[1.1fr_0.9fr]">
+    <div>
+      <h1 class="text-[34px] text-white md:text-[46px]">
+        {t(locale, 'home.heroTitle')}{' '}
+        <em class="not-italic text-gold-2">{t(locale, 'home.heroTitleHighlight')}</em>{' '}
+        in Pakistan
+      </h1>
+      <p class="mt-4 max-w-[520px] text-lg text-cream-2">{t(locale, 'home.heroSubtitle')}</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a
+          href={localizeUrl('/#shop', locale)}
+          class="inline-block rounded-full bg-gold px-6 py-3 font-semibold text-ink no-underline"
+        >
+          {t(locale, 'home.heroCtaShop')}
+        </a>
+        <a
+          href={siteConfig.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-block rounded-full bg-whatsapp px-6 py-3 font-semibold text-white no-underline"
+        >
+          {t(locale, 'home.heroCtaWhatsApp')}
+        </a>
+      </div>
+      <div class="mt-7 flex flex-wrap gap-2.5">
+        {
+          trust.map((chip) => (
+            <span class="rounded-full border border-white/35 bg-white/10 px-3.5 py-1.5 text-[13.5px]">
+              ✓ {chip}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+    <div>
+      <img
+        src="/images/cone-product.webp"
+        alt={siteConfig.ogImageAlt}
+        width="1152"
+        height="2048"
+        class="block w-full rounded-[20px] shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
+      />
+    </div>
+  </div>
+</section>
+
+<!-- Shop / tool area -->
+<section id="shop" class="scroll-mt-24 py-14" aria-labelledby="shop-title">
+  <div class="mx-auto max-w-[640px] text-center">
+    <h2 id="shop-title" class="text-3xl">{t(locale, 'home.shopTitle')}</h2>
+    <p class="mt-2 text-muted">{t(locale, 'home.shopSubtitle')}</p>
+  </div>
+  <div class="mt-9 grid gap-6 md:grid-cols-3">
+    {
+      products.map((product) => (
+        <article class="overflow-hidden rounded-[18px] border border-line bg-white">
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            decoding="async"
+            width="1152"
+            height="2048"
+            class="block h-[220px] w-full object-cover object-top"
+          />
+          <div class="p-5">
+            <span class="mb-2 inline-block rounded-full bg-cream-2 px-2.5 py-1 text-xs font-bold uppercase text-maroon">
+              {product.pack}
+            </span>
+            <h3 class="text-xl">{product.name}</h3>
+            <p class="mt-2 text-xl font-bold text-maroon">
+              Rs {product.price.toLocaleString('en-PK')}{' '}
+              <small class="text-[13px] font-normal text-muted">/ {product.pack}</small>
+            </p>
+            <p class="mt-1 text-[14.5px] text-muted">Fresh cone, fine tip.</p>
+            <a
+              href={waOrderLink(product.name)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-4 block w-full rounded-full bg-maroon px-5 py-2.5 text-center font-semibold text-white no-underline hover:bg-maroon-2"
+            >
+              {t(locale, 'nav.orderWhatsApp')}
+            </a>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<!-- Collections -->
+<section class="bg-white py-14" aria-labelledby="collections-title">
+  <div class="mx-auto max-w-[640px] text-center">
+    <h2 id="collections-title" class="text-3xl">{t(locale, 'home.collectionsTitle')}</h2>
+    <p class="mt-2 text-muted">{t(locale, 'home.collectionsSubtitle')}</p>
+  </div>
+  <div class="mt-9 grid gap-6 md:grid-cols-3">
+    <a
+      href={localizeUrl('/#shop', locale)}
+      class="flex min-h-[170px] flex-col justify-end rounded-[18px] bg-maroon p-7 text-white no-underline"
+    >
+      <h3 class="text-white">{collections.freshTitle}</h3>
+      <p class="text-[14.5px] text-cream-2">{collections.freshText}</p>
+    </a>
+    <a
+      href={localizeUrl('/#shop', locale)}
+      class="flex min-h-[170px] flex-col justify-end rounded-[18px] bg-[#7a4a21] p-7 text-white no-underline"
+    >
+      <h3 class="text-white">{collections.bridalTitle}</h3>
+      <p class="text-[14.5px] text-cream-2">{collections.bridalText}</p>
+    </a>
+    <a
+      href={localizeUrl('/#shop', locale)}
+      class="flex min-h-[170px] flex-col justify-end rounded-[18px] bg-[#3d2b1f] p-7 text-white no-underline"
+    >
+      <h3 class="text-white">{collections.stencilsTitle}</h3>
+      <p class="text-[14.5px] text-cream-2">{collections.stencilsText}</p>
+    </a>
+  </div>
+</section>
+
+<!-- How it works -->
+<HowItWorks title={t(locale, 'home.howTitle')} subtitle={t(locale, 'home.howSubtitle')}>
+  <div class="grid gap-5 text-center sm:grid-cols-2 lg:grid-cols-4">
+    {
+      steps.map((step, index) => (
+        <div>
+          <b class="mb-2.5 inline-block h-11 w-11 rounded-full bg-gold text-xl leading-[44px] text-ink">
+            {index + 1}
+          </b>
+          <h3 class="text-lg">{step.title}</h3>
+          <p class="mt-1 text-[14.5px] text-muted">{step.text}</p>
+        </div>
+      ))
+    }
+  </div>
+  <div class="mt-9 grid gap-6 md:grid-cols-3">
+    {
+      whyItems.map((item) => (
+        <div class="rounded-2xl border border-line bg-white p-6">
+          <h3 class="text-[19px]">{item.title}</h3>
+          <p class="mt-1.5 text-[14.5px] text-muted">{item.text}</p>
+        </div>
+      ))
+    }
+  </div>
+</HowItWorks>
+
+<!-- Price table / chart -->
+<ChartTable locale={locale} products={products} />
+
+<!-- Reviews (intentionally empty placeholder — no invented reviews) -->
+<section class="bg-white py-14" aria-labelledby="reviews-title">
+  <div class="mx-auto max-w-[640px] text-center">
+    <h2 id="reviews-title" class="text-3xl">{t(locale, 'home.reviewsTitle')}</h2>
+    <p class="mt-2 text-muted">{t(locale, 'home.reviewsSubtitle')}</p>
+  </div>
+  <div class="mt-9 grid gap-6 md:grid-cols-3">
+    {
+      reviews.map((review) => (
+        <div class="rounded-2xl border border-dashed border-gold bg-white p-6 text-[14.5px] text-muted">
+          <b class="text-maroon">— {review.title}</b>
+          <p class="mt-2">{review.text}</p>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<!-- Order / advance payment -->
+<section class="py-14" aria-labelledby="order-title">
+  <div class="mx-auto max-w-[760px] rounded-[18px] border border-line bg-white p-7">
+    <h2 id="order-title" class="text-center text-3xl">{t(locale, 'home.orderTitle')}</h2>
+    <p class="mt-1.5 text-center text-[15px] text-muted">{t(locale, 'home.orderSubtitle')}</p>
+    <div class="mt-5 rounded-xl border border-gold bg-cream-2 p-4">
+      <h3 class="text-[17px]">Advance Payment — {siteConfig.payment.method}</h3>
+      <p class="mt-1.5 text-[15px]">
+        <b class="text-[17px]">
+          {siteConfig.payment.method}: {siteConfig.payment.number}
+        </b>
+        <br />
+        Account holder: <b>{siteConfig.payment.holder}</b>
+      </p>
+      <p class="mt-2 text-[13.5px] text-muted">
+        Payment advance mein hogi — delivery Rs {siteConfig.deliveryFee} all over Pakistan,{' '}
+        {siteConfig.deliveryDays}.
+      </p>
+    </div>
+    <div class="mt-5 flex flex-wrap justify-center gap-3">
+      <a
+        href={siteConfig.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-block rounded-full bg-whatsapp px-6 py-3 font-semibold text-white no-underline"
+      >
+        {t(locale, 'nav.orderWhatsApp')}
+      </a>
+      <a
+        href={localizeUrl('/contact-us/', locale)}
+        class="inline-block rounded-full border-2 border-maroon bg-white px-6 py-3 font-semibold text-maroon no-underline"
+      >
+        {t(locale, 'nav.contact')}
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<Faq locale={locale} />
+
+<!-- CTA band -->
+<section class="pb-4">
+  <div class="bleed bg-maroon py-11 text-center text-white">
+    <div class="mx-auto max-w-[1080px] px-5">
+      <h2 class="text-[30px] text-white">{t(locale, 'home.ctaTitle')}</h2>
+      <p class="mx-auto mt-2.5 max-w-[560px] text-cream-2">{t(locale, 'home.ctaText')}</p>
+      <a
+        href={siteConfig.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-5 inline-block rounded-full bg-whatsapp px-6 py-3 font-semibold text-white no-underline"
+      >
+        {t(locale, 'nav.orderWhatsApp')}
+      </a>
+    </div>
+  </div>
+</section>

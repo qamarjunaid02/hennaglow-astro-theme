@@ -1,0 +1,17 @@
+---
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import AboutContent from '@theme/components/AboutContent.astro';
+import { t } from '@theme/i18n';
+
+const locale = 'en' as const;
+---
+
+<BaseLayout
+  title={`${t(locale, 'about.title')} | HennaGlow`}
+  description={t(locale, 'about.description')}
+  locale={locale}
+  path="/about-us/"
+  pageKind="about"
+>
+  <AboutContent locale={locale} />
+</BaseLayout>

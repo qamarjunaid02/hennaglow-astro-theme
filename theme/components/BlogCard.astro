@@ -1,0 +1,47 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t } from '@theme/i18n';
+
+export interface Props {
+  post: CollectionEntry<'blog'>;
+  locale: Locale;
+}
+const { post, locale } = Astro.props;
+const { title, description, image, date, category } = post.data;
+const url = localizeUrl(`/blog/${post.id}/`, locale);
+const formattedDate = new Date(date).toLocaleDateString(locale === 'en' ? 'en-GB' : locale, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+---
+
+<article class="overflow-hidden rounded-[18px] border border-line bg-white">
+  <a href={url} class="block no-underline" tabindex="-1" aria-hidden="true">
+    <img
+      src={image}
+      alt={title}
+      loading="lazy"
+      decoding="async"
+      width="1152"
+      height="2048"
+      class="block h-[220px] w-full object-cover"
+    />
+  </a>
+  <div class="p-5">
+    <p class="mb-2 text-xs font-bold uppercase tracking-wide text-maroon-2">
+      {category} · {formattedDate}
+    </p>
+    <h3 class="text-xl">
+      <a href={url} class="no-underline hover:text-maroon-2">{title}</a>
+    </h3>
+    <p class="mt-2 text-[14.5px] text-muted">{description}</p>
+    <a
+      href={url}
+      class="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-white no-underline hover:bg-maroon-2"
+    >
+      {t(locale, 'common.readMore')} →
+    </a>
+  </div>
+</article>

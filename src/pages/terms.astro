@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import InfoPage from '@theme/components/InfoPage.astro';
+import { t } from '@theme/i18n';
+
+const locale = 'en' as const;
+---
+
+<BaseLayout
+  title={`${t(locale, 'terms.title')} | HennaGlow`}
+  description={t(locale, 'terms.description')}
+  locale={locale}
+  path="/terms/"
+>
+  <InfoPage
+    locale={locale}
+    titleKey="terms.title"
+    descriptionKey="terms.description"
+    sectionsKey="terms.sections"
+  />
+</BaseLayout>

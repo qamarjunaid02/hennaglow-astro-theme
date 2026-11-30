@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/* HennaGlow design tokens — extracted from the henna-site-v2 mockup:
+   maroon + gold on cream, Georgia serif headings, pill buttons,
+   18px-radius cards with a pale border, dark footer. */
+@theme {
+  --color-maroon: #6b1f2a;
+  --color-maroon-2: #8a2f3a;
+  --color-maroon-3: #a34a2e;
+  --color-gold: #c9a227;
+  --color-gold-2: #e8c85a;
+  --color-cream: #fff8f0;
+  --color-cream-2: #f7ead9;
+  --color-ink: #2b1b12;
+  --color-muted: #6d5a4e;
+  --color-line: #ecdcc8;
+  --color-whatsapp: #25d366;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Custom breakpoint: 2xl = 1440px (baseline spec). */
+  --breakpoint-2xl: 90rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream font-sans text-ink leading-relaxed antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif text-maroon leading-snug;
+  }
+  a {
+    @apply underline-offset-4;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-gold-2);
+    color: var(--color-ink);
+  }
+  /* Full-bleed section inside the centered <main> container. */
+  .bleed {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+  /* FAQ rows in the v2 style. */
+  details.faq-row {
+    @apply rounded-xl border border-line bg-white px-5 py-4;
+  }
+  details.faq-row + details.faq-row {
+    @apply mt-3;
+  }
+  details.faq-row summary {
+    @apply cursor-pointer font-bold text-maroon;
+    list-style: none;
+  }
+  details.faq-row summary::-webkit-details-marker {
+    display: none;
+  }
+  details.faq-row summary::after {
+    content: "+";
+    float: right;
+    font-weight: 700;
+    color: var(--color-gold);
+  }
+  details.faq-row[open ] summary::after {
+    content: "–";
+  }
+  details.faq-row p {
+    @apply mt-2 text-[15px] text-muted;
+  }
+  [dir="rtl"] details.faq-row summary::after {
+    float: left;
+  }
+  /* Blog prose. */
+  .prose-henna h2 {
+    @apply mb-3 mt-8 text-2xl;
+  }
+  .prose-henna h3 {
+    @apply mb-2 mt-6 text-xl;
+  }
+  .prose-henna p {
+    @apply mb-4;
+  }
+  .prose-henna ul,
+  .prose-henna ol {
+    @apply mb-4 ps-6;
+  }
+  .prose-henna ul {
+    @apply list-disc;
+  }
+  .prose-henna ol {
+    @apply list-decimal;
+  }
+  .prose-henna li {
+    @apply mb-1.5;
+  }
+  .prose-henna a {
+    @apply text-maroon underline;
+  }
+  .prose-henna img {
+    @apply my-6 rounded-2xl;
+  }
+}

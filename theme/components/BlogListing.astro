@@ -1,0 +1,47 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Page } from 'astro';
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t } from '@theme/i18n';
+import BlogCard from '@theme/components/BlogCard.astro';
+import Pagination from '@theme/components/Pagination.astro';
+
+export interface Props {
+  page: Page<CollectionEntry<'blog'>>;
+  locale: Locale;
+}
+const { page, locale } = Astro.props;
+const basePath = localizeUrl('/blog/', locale);
+---
+
+<div class="py-14">
+  <h1 class="text-center text-4xl">{t(locale, 'blog.title')}</h1>
+  <p class="mx-auto mt-3 max-w-[640px] text-center text-muted">{t(locale, 'blog.description')}</p>
+
+  {
+    page.data.length === 0 ? (
+      <p class="mt-10 text-center text-muted">{t(locale, 'blog.empty')}</p>
+    ) : (
+      <>
+        <p class="mt-8 text-center text-sm text-muted">
+          {t(locale, 'common.results', {
+            start: page.start + 1,
+            end: page.end + 1,
+            total: page.total,
+          })}
+        </p>
+        <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {page.data.map((post) => (
+            <BlogCard post={post} locale={locale} />
+          ))}
+        </div>
+        <Pagination
+          locale={locale}
+          currentPage={page.currentPage}
+          totalPages={page.lastPage}
+          basePath={basePath}
+        />
+      </>
+    )
+  }
+</div>

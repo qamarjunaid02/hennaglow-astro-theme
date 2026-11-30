@@ -1,0 +1,19 @@
+---
+import type { Locale } from '@theme/i18n';
+import { t } from '@theme/i18n';
+import ContactForm from '@theme/components/ContactForm.astro';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<div class="mx-auto max-w-[760px] py-14">
+  <h1 class="text-center text-4xl">{t(locale, 'contact.title')}</h1>
+  <p class="mt-3 text-center text-muted">{t(locale, 'contact.description')}</p>
+  <p class="mt-1 text-center text-[15px] text-muted">{t(locale, 'contact.helper')}</p>
+  <div class="mt-9">
+    <ContactForm locale={locale} />
+  </div>
+</div>

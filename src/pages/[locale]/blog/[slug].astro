@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import BlogPost from '@theme/components/BlogPost.astro';
+import { getLocaleFromParams, NON_DEFAULT_LOCALES } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const posts = await getCollection('blog');
+  return posts.flatMap((post) =>
+    NON_DEFAULT_LOCALES.map((locale) => ({
+      params: { locale, slug: post.id },
+      props: { post },
+    })),
+  );
+};
+
+const { post } = Astro.props as { post: CollectionEntry<'blog'> };
+const locale = getLocaleFromParams(Astro.params);
+const siteUrl = siteConfig.url.replace(/\/$/, '');
+const postPath = `/blog/${post.id}/`;
+const postUrl = `${siteUrl}/${locale}${postPath}`;
+const isoDate = new Date(post.data.date).toISOString();
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: post.data.title,
+  description: post.data.description,
+  image: `${siteUrl}${post.data.image}`,
+  datePublished: isoDate,
+  dateModified: isoDate,
+  author: { '@type': 'Organization', name: post.data.author, url: siteUrl },
+  publisher: {
+    '@type': 'Organization',
+    name: siteConfig.name,
+    url: siteUrl,
+    logo: { '@type': 'ImageObject', url: `${siteUrl}/favicon.svg` },
+  },
+  mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/${locale}/` },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: `${siteUrl}/${locale}/blog/` },
+    { '@type': 'ListItem', position: 3, name: post.data.title, item: postUrl },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${post.data.title} | HennaGlow`}
+  description={post.data.description}
+  locale={locale}
+  path={postPath}
+  ogType="article"
+  ogImage={`${siteUrl}${post.data.image}`}
+  extraSchema={[articleSchema, breadcrumbSchema]}
+>
+  <BlogPost entry={post} locale={locale} />
+</BaseLayout>

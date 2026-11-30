@@ -1,0 +1,50 @@
+---
+import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import type { GetStaticPaths, Page } from 'astro';
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import BlogListing from '@theme/components/BlogListing.astro';
+import { t } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+
+export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
+  const posts = (await getCollection('blog')).sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+  );
+  return paginate(posts, { pageSize: 12 });
+};
+
+const { page } = Astro.props as { page: Page<CollectionEntry<'blog'>> };
+const locale = 'en' as const;
+const siteUrl = siteConfig.url.replace(/\/$/, '');
+const currentPath = page.url.current;
+
+const blogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: t(locale, 'blog.title'),
+  description: t(locale, 'blog.description'),
+  url: `${siteUrl}/blog/`,
+};
+
+const itemListSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: page.data.map((post, index) => ({
+    '@type': 'ListItem',
+    position: page.start + index + 1,
+    url: `${siteUrl}/blog/${post.id}/`,
+    name: post.data.title,
+  })),
+};
+---
+
+<BaseLayout
+  title={`${t(locale, 'blog.title')} | HennaGlow`}
+  description={t(locale, 'blog.description')}
+  locale={locale}
+  path={currentPath}
+  extraSchema={[blogSchema, itemListSchema]}
+>
+  <BlogListing page={page} locale={locale} />
+</BaseLayout>

@@ -1,0 +1,1 @@
+{"compilerOptions":{"baseUrl":".","paths":{"@theme/*":["theme/*"]},"resolveJsonModule":true},"extends":"astro/tsconfigs/strict"}
