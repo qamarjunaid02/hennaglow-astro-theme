@@ -4,6 +4,10 @@
 # `npx wrangler deploy`. The dashboard refuses to save an empty deploy
 # command, so this file tells Wrangler to serve the built static output
 # in ./dist as assets instead of looking for a Worker script.
+# NOTE: the site is fully static, so astro.config.mjs uses NO adapter —
+# the @astrojs/cloudflare adapter emitted dist/_worker.js, which Wrangler
+# refuses to upload as an asset and broke every deploy (builds #5143a600
+# and #6591e8a8, 30 Nov 2026). Do not re-add the adapter.
 name = "hennaglow-astro-theme"
 compatibility_date = "2026-11-30"
 
