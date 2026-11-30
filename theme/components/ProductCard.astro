@@ -1,0 +1,69 @@
+---
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t } from '@theme/i18n';
+import { discountPct, formatRs, type Product } from '@theme/lib/shop';
+
+export interface Props {
+  locale: Locale;
+  product: Product;
+}
+const { locale, product } = Astro.props;
+const pct = discountPct(product);
+const detailUrl = localizeUrl(`/products/${product.id}/`, locale);
+---
+
+<article
+  class="product-card overflow-hidden rounded-[18px] border border-line bg-white"
+  data-type={product.typeSlug}
+  data-price={product.price}
+  data-discount={pct}
+>
+  <a href={detailUrl} class="relative block" aria-label={product.name}>
+    <img
+      src={product.image}
+      alt={product.name}
+      loading="lazy"
+      decoding="async"
+      width="1152"
+      height="2048"
+      class="block h-[220px] w-full object-cover object-top"
+    />
+    {
+      pct > 0 && (
+        <span class="absolute bottom-3 left-3 rounded-md bg-maroon px-2.5 py-1 text-xs font-bold text-white shadow">
+          ✂ {t(locale, 'shop.save', { pct })}
+        </span>
+      )
+    }
+  </a>
+  <div class="p-4 text-center">
+    <h3 class="text-[17px] leading-snug">
+      <a href={detailUrl} class="text-maroon no-underline hover:underline">
+        {product.name}
+      </a>
+    </h3>
+    <p class="mt-1.5 text-lg font-bold text-maroon">
+      {formatRs(product.price)}
+      {
+        pct > 0 && (
+          <span class="ms-2 text-[15px] font-normal text-muted line-through">
+            {formatRs(product.originalPrice)}
+          </span>
+        )
+      }
+    </p>
+    <p class="mt-1 text-[13px] text-muted">{product.description}</p>
+    <button
+      type="button"
+      class="add-to-cart mt-3 block w-full rounded-full bg-maroon px-5 py-2.5 font-semibold text-white hover:bg-maroon-2"
+      data-add-to-cart={product.id}
+      data-add-label={t(locale, 'cart.addToCart')}
+      data-added-label={t(locale, 'cart.added')}
+    >
+      {t(locale, 'cart.addToCart')}
+    </button>
+    <a href={detailUrl} class="mt-2 inline-block text-[14px] font-semibold text-maroon">
+      {t(locale, 'cart.viewDetails')} →
+    </a>
+  </div>
+</article>

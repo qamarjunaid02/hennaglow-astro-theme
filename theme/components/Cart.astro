@@ -1,0 +1,333 @@
+---
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<div id="cart-overlay" class="fixed inset-0 z-50 hidden bg-black/50" aria-hidden="true"></div>
+
+<aside
+  id="cart-drawer"
+  class="fixed inset-y-0 z-50 flex w-full max-w-[400px] translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300 ltr:right-0 rtl:left-0 rtl:-translate-x-full"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="cart-drawer-title"
+  aria-hidden="true"
+  data-you-save-template={t(locale, 'cart.youSave', { amount: '{amount}' })}
+  data-cart-items-template={t(locale, 'cart.items', { n: '{n}' })}
+>
+  <div class="flex items-center justify-between border-b border-line px-5 py-4">
+    <div>
+      <h2 id="cart-drawer-title" class="text-xl">{t(locale, 'cart.title')}</h2>
+      <p id="cart-count-label" class="text-[13.5px] text-muted">
+        {t(locale, 'cart.items', { n: 0 })}
+      </p>
+      <p id="cart-countdown" class="mt-0.5 hidden text-[13px] font-semibold text-maroon">
+        {t(locale, 'cart.reserved', { time: '05:00' })}
+      </p>
+    </div>
+    <button
+      type="button"
+      id="cart-close-button"
+      class="rounded-lg border border-line bg-white px-3 py-2 text-lg font-bold text-maroon"
+      aria-label="✕"
+    >
+      ✕
+    </button>
+  </div>
+
+  <div id="cart-items" class="flex-1 overflow-y-auto px-5 py-4"></div>
+
+  <div id="cart-empty" class="flex-1 px-5 py-10 text-center">
+    <p class="text-muted">{t(locale, 'cart.empty')}</p>
+    <a
+      href={localizeUrl('/#shop', locale)}
+      class="cart-continue mt-4 inline-block rounded-full bg-maroon px-6 py-2.5 font-semibold text-white no-underline"
+    >
+      {t(locale, 'cart.continueShopping')}
+    </a>
+  </div>
+
+  <div id="cart-footer" class="border-t border-line px-5 py-4">
+    <div class="flex justify-between text-[15px]">
+      <span>{t(locale, 'cart.savings')}</span>
+      <b id="cart-savings" class="text-maroon">−Rs 0</b>
+    </div>
+    <div class="mt-1.5 flex justify-between text-[15px]">
+      <span>{t(locale, 'cart.subtotal')}</span>
+      <b id="cart-subtotal">Rs 0</b>
+    </div>
+    <p class="mt-1 text-[13px] text-muted">
+      {t(locale, 'cart.shippingNote', { fee: siteConfig.deliveryFee })}
+    </p>
+    <a
+      href={localizeUrl('/checkout/', locale)}
+      class="mt-4 block w-full rounded-full bg-maroon px-5 py-3 text-center font-semibold text-white no-underline hover:bg-maroon-2"
+    >
+      {t(locale, 'cart.checkout')} →
+    </a>
+  </div>
+</aside>
+
+<script>
+  const CART_KEY = 'hennaglow-cart';
+  const EXPIRY_KEY = 'hennaglow-cart-expiry';
+  const RESERVE_MS = 5 * 60 * 1000;
+
+  interface ShopProduct {
+    id: string;
+    name: string;
+    price: number;
+    originalPrice: number;
+    image: string;
+    type: string;
+  }
+  interface ShopData {
+    products: ShopProduct[];
+    deliveryFee: number;
+    deliveryDays: string;
+    payment: { method: string; number: string; holder: string };
+    whatsapp: string;
+  }
+
+  function readShopData(): ShopData | null {
+    const el = document.getElementById('hennaglow-shop-data');
+    if (!el || !el.textContent) return null;
+    try {
+      return JSON.parse(el.textContent) as ShopData;
+    } catch {
+      return null;
+    }
+  }
+
+  function readCart(): Record<string, number> {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, number>;
+      return typeof parsed === 'object' && parsed !== null ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveCart(cart: Record<string, number>): void {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    localStorage.setItem(EXPIRY_KEY, String(Date.now() + RESERVE_MS));
+  }
+
+  function esc(text: string): string {
+    return text.replace(/[&<>"']/g, (c) => {
+      const map: Record<string, string> = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      };
+      return map[c] ?? c;
+    });
+  }
+
+  function formatRs(amount: number): string {
+    return `Rs ${amount.toLocaleString('en-PK')}`;
+  }
+
+  const drawer = document.getElementById('cart-drawer');
+  const overlay = document.getElementById('cart-overlay');
+  const itemsEl = document.getElementById('cart-items');
+  const emptyEl = document.getElementById('cart-empty');
+  const footerEl = document.getElementById('cart-footer');
+  const countLabel = document.getElementById('cart-count-label');
+  const countdownEl = document.getElementById('cart-countdown');
+  const savingsEl = document.getElementById('cart-savings');
+  const subtotalEl = document.getElementById('cart-subtotal');
+  const badge = document.getElementById('cart-count-badge');
+  const youSaveTemplate = drawer?.dataset.youSaveTemplate ?? 'You save Rs {amount}';
+  const itemsTemplate = drawer?.dataset.cartItemsTemplate ?? 'Cart • {n} items';
+
+  function cartCount(cart: Record<string, number>): number {
+    return Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  }
+
+  function updateBadge(): void {
+    const n = cartCount(readCart());
+    if (!badge) return;
+    badge.textContent = String(n);
+    badge.classList.toggle('hidden', n === 0);
+  }
+
+  function renderCart(): void {
+    const data = readShopData();
+    const cart = readCart();
+    if (!data || !itemsEl || !emptyEl || !footerEl) return;
+    const ids = Object.keys(cart).filter((id) => cart[id] > 0);
+    const hasItems = ids.length > 0;
+    itemsEl.classList.toggle('hidden', !hasItems);
+    emptyEl.classList.toggle('hidden', hasItems);
+    footerEl.classList.toggle('hidden', !hasItems);
+
+    let subtotal = 0;
+    let savings = 0;
+    itemsEl.innerHTML = ids
+      .map((id) => {
+        const product = data.products.find((p) => p.id === id);
+        if (!product) return '';
+        const qty = cart[id];
+        const lineTotal = product.price * qty;
+        const lineSave = Math.max(0, product.originalPrice - product.price) * qty;
+        subtotal += lineTotal;
+        savings += lineSave;
+        return `
+          <div class="mb-4 flex gap-3 border-b border-line pb-4 last:mb-0 last:border-0 last:pb-0">
+            <img src="${esc(product.image)}" alt="" class="h-20 w-16 shrink-0 rounded-lg border border-line object-cover object-top" />
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] font-semibold leading-snug">${esc(product.name)}</p>
+              <p class="mt-0.5 text-[13.5px] font-bold text-maroon">${formatRs(product.price)}
+                ${
+                  product.originalPrice > product.price
+                    ? `<span class="ms-1 text-[13px] font-normal text-muted line-through">${formatRs(product.originalPrice)}</span>`
+                    : ''
+                }
+              </p>
+              ${
+                lineSave > 0
+                  ? `<p class="text-[13px] font-semibold text-maroon">(${esc(youSaveTemplate.replace('{amount}', lineSave.toLocaleString('en-PK')))})</p>`
+                  : ''
+              }
+              <div class="mt-2 flex items-center gap-2">
+                <button type="button" class="rounded-md border border-line bg-white px-2.5 py-1 text-sm font-bold text-maroon" data-cart-dec="${esc(id)}" aria-label="−">−</button>
+                <span class="min-w-6 text-center text-[15px] font-semibold">${qty}</span>
+                <button type="button" class="rounded-md border border-line bg-white px-2.5 py-1 text-sm font-bold text-maroon" data-cart-inc="${esc(id)}" aria-label="+">+</button>
+                <button type="button" class="ms-auto text-[13px] font-semibold text-muted underline" data-cart-remove="${esc(id)}">✕</button>
+              </div>
+            </div>
+            <b class="shrink-0 text-[15px]">${formatRs(lineTotal)}</b>
+          </div>`;
+      })
+      .join('');
+
+    if (countLabel) {
+      countLabel.textContent = itemsTemplate.replace('{n}', String(cartCount(cart)));
+    }
+    if (savingsEl) savingsEl.textContent = `−${formatRs(savings)}`;
+    if (subtotalEl) subtotalEl.textContent = formatRs(subtotal);
+    if (countdownEl) countdownEl.classList.toggle('hidden', !hasItems);
+    updateBadge();
+  }
+
+  function openCart(): void {
+    drawer?.classList.remove('translate-x-full', 'rtl:-translate-x-full');
+    drawer?.setAttribute('aria-hidden', 'false');
+    overlay?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeCart(): void {
+    drawer?.classList.add('translate-x-full');
+    drawer?.classList.add('rtl:-translate-x-full');
+    drawer?.setAttribute('aria-hidden', 'true');
+    overlay?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function addToCart(id: string, qty: number): void {
+    const cart = readCart();
+    cart[id] = Math.max(0, (cart[id] ?? 0) + qty);
+    if (cart[id] === 0) delete cart[id];
+    saveCart(cart);
+    renderCart();
+    openCart();
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    const addBtn = target.closest<HTMLElement>('[data-add-to-cart]');
+    if (addBtn) {
+      const id = addBtn.dataset.addToCart ?? '';
+      let qty = 1;
+      const selector = addBtn.dataset.qtySelector;
+      if (selector) {
+        const input = document.querySelector<HTMLInputElement>(selector);
+        qty = Math.max(1, Number.parseInt(input?.value ?? '1', 10) || 1);
+      }
+      if (id) {
+        addToCart(id, qty);
+        const addLabel = addBtn.dataset.addLabel;
+        const addedLabel = addBtn.dataset.addedLabel;
+        if (addLabel && addedLabel) {
+          addBtn.textContent = addedLabel;
+          addBtn.setAttribute('disabled', 'true');
+          window.setTimeout(() => {
+            addBtn.textContent = addLabel;
+            addBtn.removeAttribute('disabled');
+          }, 1500);
+        }
+      }
+      return;
+    }
+    const inc = target.closest<HTMLElement>('[data-cart-inc]');
+    if (inc) {
+      const cart = readCart();
+      const id = inc.dataset.cartInc ?? '';
+      cart[id] = (cart[id] ?? 0) + 1;
+      saveCart(cart);
+      renderCart();
+      return;
+    }
+    const dec = target.closest<HTMLElement>('[data-cart-dec]');
+    if (dec) {
+      const cart = readCart();
+      const id = dec.dataset.cartDec ?? '';
+      cart[id] = Math.max(0, (cart[id] ?? 0) - 1);
+      if (cart[id] === 0) delete cart[id];
+      saveCart(cart);
+      renderCart();
+      return;
+    }
+    const remove = target.closest<HTMLElement>('[data-cart-remove]');
+    if (remove) {
+      const cart = readCart();
+      delete cart[remove.dataset.cartRemove ?? ''];
+      saveCart(cart);
+      renderCart();
+      return;
+    }
+    if (target.closest('#cart-open-button')) {
+      renderCart();
+      openCart();
+      return;
+    }
+    if (target.closest('#cart-close-button') || target.closest('#cart-overlay') || target.closest('.cart-continue')) {
+      closeCart();
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeCart();
+  });
+
+  function tickCountdown(): void {
+    if (!countdownEl) return;
+    const cart = readCart();
+    if (cartCount(cart) === 0) return;
+    let expiry = Number(localStorage.getItem(EXPIRY_KEY) ?? '0');
+    if (!expiry || expiry < Date.now()) {
+      expiry = Date.now() + RESERVE_MS;
+      localStorage.setItem(EXPIRY_KEY, String(expiry));
+    }
+    const remaining = Math.max(0, expiry - Date.now());
+    const mm = String(Math.floor(remaining / 60000)).padStart(2, '0');
+    const ss = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
+    countdownEl.textContent = countdownEl.textContent?.replace(/\d{2}:\d{2}/, `${mm}:${ss}`) ?? `${mm}:${ss}`;
+  }
+
+  window.setInterval(tickCountdown, 1000);
+  renderCart();
+</script>

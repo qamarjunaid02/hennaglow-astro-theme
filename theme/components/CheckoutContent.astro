@@ -1,0 +1,388 @@
+---
+import type { Locale } from '@theme/i18n';
+import { localizeUrl, t } from '@theme/i18n';
+import siteConfig from '@theme/config/site.json';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const payment = siteConfig.payment;
+---
+
+<div class="mx-auto max-w-[860px] py-12">
+  <h1 class="text-center text-4xl">{t(locale, 'checkout.title')}</h1>
+
+  <!-- Empty cart state -->
+  <div id="checkout-empty" class="mt-10 hidden rounded-[18px] border border-line bg-white p-8 text-center">
+    <p class="text-lg font-semibold text-maroon">{t(locale, 'checkout.emptyCart')}</p>
+    <p class="mt-1 text-muted">{t(locale, 'checkout.emptyCartText')}</p>
+    <a
+      href={localizeUrl('/#shop', locale)}
+      class="mt-5 inline-block rounded-full bg-maroon px-6 py-3 font-semibold text-white no-underline"
+    >
+      {t(locale, 'checkout.backToShop')}
+    </a>
+  </div>
+
+  <!-- Confirmation view -->
+  <div id="checkout-confirmation" class="mt-10 hidden rounded-[18px] border border-line bg-white p-8 text-center">
+    <p class="text-5xl" aria-hidden="true">✓</p>
+    <h2 class="mt-3 text-3xl">{t(locale, 'checkout.orderConfirmed')}</h2>
+    <p class="mt-4 text-[15px] text-muted">{t(locale, 'checkout.orderId')}</p>
+    <p id="confirmation-order-id" class="mt-1 text-3xl font-bold tracking-wider text-maroon">—</p>
+    <p class="mt-4 text-lg">
+      {t(locale, 'checkout.total')}: <b id="confirmation-total" class="text-maroon">—</b>
+    </p>
+    <div class="mx-auto mt-5 max-w-[560px] rounded-xl border border-gold bg-cream-2 p-4 text-left text-[15px]">
+      <p>
+        <b>
+          {payment.method}: {payment.number} ({payment.holder})
+        </b>
+      </p>
+      <p class="mt-2">{t(locale, 'checkout.sendScreenshot', { phone: siteConfig.phone })}</p>
+      <p class="mt-2 text-[13.5px] text-muted">{t(locale, 'checkout.deliveryNote')}</p>
+    </div>
+    <a
+      id="confirmation-whatsapp"
+      href={siteConfig.whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="mt-6 inline-block rounded-full bg-whatsapp px-6 py-3 font-semibold text-white no-underline"
+    >
+      {t(locale, 'checkout.whatsappSend')}
+    </a>
+    <div class="mt-4">
+      <a href={localizeUrl('/#shop', locale)} class="font-semibold text-maroon">
+        {t(locale, 'checkout.backToShop')}
+      </a>
+    </div>
+  </div>
+
+  <!-- Checkout form + summary -->
+  <div id="checkout-main" class="mt-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+    <form id="checkout-form" novalidate class="space-y-8">
+      <p id="checkout-error" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-700">
+        {t(locale, 'checkout.requiredError')}
+      </p>
+
+      <section aria-labelledby="checkout-contact-title">
+        <h2 id="checkout-contact-title" class="text-2xl">{t(locale, 'checkout.contact')}</h2>
+        <div class="mt-3">
+          <label for="co-contact" class="mb-1 block text-[14.5px] font-semibold">
+            {t(locale, 'checkout.emailOrPhone')} *
+          </label>
+          <input
+            id="co-contact"
+            name="contact"
+            type="text"
+            required
+            autocomplete="email"
+            class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="checkout-delivery-title">
+        <h2 id="checkout-delivery-title" class="text-2xl">{t(locale, 'checkout.delivery')}</h2>
+        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="co-first-name" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.firstName')} {t(locale, 'checkout.optional')}
+            </label>
+            <input
+              id="co-first-name"
+              name="firstName"
+              type="text"
+              autocomplete="given-name"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div>
+            <label for="co-last-name" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.lastName')} *
+            </label>
+            <input
+              id="co-last-name"
+              name="lastName"
+              type="text"
+              required
+              autocomplete="family-name"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="co-address" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.address')} *
+            </label>
+            <input
+              id="co-address"
+              name="address"
+              type="text"
+              required
+              autocomplete="street-address"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="co-apartment" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.apartment')} {t(locale, 'checkout.optional')}
+            </label>
+            <input
+              id="co-apartment"
+              name="apartment"
+              type="text"
+              autocomplete="address-line2"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div>
+            <label for="co-city" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.city')} *
+            </label>
+            <input
+              id="co-city"
+              name="city"
+              type="text"
+              required
+              autocomplete="address-level2"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div>
+            <label for="co-postal" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.postal')} {t(locale, 'checkout.optional')}
+            </label>
+            <input
+              id="co-postal"
+              name="postal"
+              type="text"
+              inputmode="numeric"
+              autocomplete="postal-code"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div>
+            <label for="co-phone" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.phone')} *
+            </label>
+            <input
+              id="co-phone"
+              name="phone"
+              type="tel"
+              required
+              autocomplete="tel"
+              placeholder="03XX-XXXXXXX"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            />
+          </div>
+          <div>
+            <label for="co-country" class="mb-1 block text-[14.5px] font-semibold">
+              {t(locale, 'checkout.country')}
+            </label>
+            <select
+              id="co-country"
+              name="country"
+              class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
+            >
+              <option value="PK" selected>Pakistan</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="checkout-shipping-title">
+        <h2 id="checkout-shipping-title" class="text-2xl">{t(locale, 'checkout.shippingMethod')}</h2>
+        <label class="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-maroon bg-white p-4">
+          <input type="radio" name="shipping" value="standard" checked class="mt-1 accent-[#6b1f2a]" />
+          <span>
+            <b>{t(locale, 'checkout.standard')} — Rs {siteConfig.deliveryFee}</b>
+            <span class="mt-1 block text-[14px] text-muted">{t(locale, 'checkout.shippingNote')}</span>
+          </span>
+        </label>
+      </section>
+
+      <section aria-labelledby="checkout-payment-title">
+        <h2 id="checkout-payment-title" class="text-2xl">{t(locale, 'checkout.payment')}</h2>
+        <div class="mt-3 rounded-xl border border-gold bg-cream-2 p-4 text-[14.5px] font-semibold text-maroon">
+          {t(locale, 'checkout.noCod')}
+        </div>
+        <label class="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4">
+          <input type="radio" name="payment" value="easypaisa" checked class="mt-1 accent-[#6b1f2a]" />
+          <span>
+            <b>{t(locale, 'checkout.easypaisa')}</b>
+            <span class="mt-1 block text-[14.5px]">
+              {payment.method}: <b>{payment.number}</b> ({payment.holder})
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section aria-labelledby="checkout-billing-title">
+        <h2 id="checkout-billing-title" class="text-2xl">{t(locale, 'checkout.billing')}</h2>
+        <label class="mt-3 flex cursor-pointer items-center gap-3 text-[15px]">
+          <input type="checkbox" name="sameBilling" checked class="accent-[#6b1f2a]" />
+          {t(locale, 'checkout.sameAsShipping')}
+        </label>
+      </section>
+
+      <button
+        type="submit"
+        id="complete-order-btn"
+        class="w-full rounded-full bg-maroon px-6 py-3.5 text-lg font-semibold text-white hover:bg-maroon-2"
+        data-complete-template={t(locale, 'checkout.completeOrder', { total: '{total}' })}
+      >
+        {t(locale, 'checkout.completeOrder', { total: 0 })}
+      </button>
+    </form>
+
+    <aside aria-labelledby="summary-title" class="h-fit rounded-[18px] border border-line bg-white p-5 lg:sticky lg:top-24">
+      <h2 id="summary-title" class="text-xl">{t(locale, 'checkout.orderSummary')}</h2>
+      <div id="summary-items" class="mt-4 space-y-3"></div>
+      <div class="mt-4 space-y-1.5 border-t border-line pt-4 text-[15px]">
+        <div class="flex justify-between">
+          <span>{t(locale, 'cart.subtotal')}</span>
+          <b id="summary-subtotal">Rs 0</b>
+        </div>
+        <div class="flex justify-between">
+          <span>{t(locale, 'cart.shipping')}</span>
+          <b id="summary-shipping">Rs {siteConfig.deliveryFee}</b>
+        </div>
+        <div class="flex justify-between border-t border-line pt-2 text-lg">
+          <span>{t(locale, 'checkout.total')}</span>
+          <b id="summary-total" class="text-maroon">Rs 0</b>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const CART_KEY = 'hennaglow-cart';
+  const EXPIRY_KEY = 'hennaglow-cart-expiry';
+
+  function readShopData(): { products: Array<{ id: string; name: string; price: number; originalPrice: number; image: string }>; deliveryFee: number } | null {
+    const el = document.getElementById('hennaglow-shop-data');
+    if (!el || !el.textContent) return null;
+    try {
+      return JSON.parse(el.textContent);
+    } catch {
+      return null;
+    }
+  }
+
+  function readCart(): Record<string, number> {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(CART_KEY) ?? '{}');
+      return typeof parsed === 'object' && parsed !== null ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function formatRs(amount: number): string {
+    return `Rs ${amount.toLocaleString('en-PK')}`;
+  }
+
+  function esc(text: string): string {
+    return text.replace(/[&<>"']/g, (c) => {
+      const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return map[c] ?? c;
+    });
+  }
+
+  const emptyEl = document.getElementById('checkout-empty');
+  const mainEl = document.getElementById('checkout-main');
+  const confirmEl = document.getElementById('checkout-confirmation');
+  const itemsEl = document.getElementById('summary-items');
+  const subtotalEl = document.getElementById('summary-subtotal');
+  const totalEl = document.getElementById('summary-total');
+  const completeBtn = document.getElementById('complete-order-btn') as HTMLButtonElement | null;
+  const form = document.getElementById('checkout-form') as HTMLFormElement | null;
+  const errorEl = document.getElementById('checkout-error');
+  const data = readShopData();
+  const cart = readCart();
+  const ids = Object.keys(cart).filter((id) => cart[id] > 0);
+
+  let subtotal = 0;
+  if (data && itemsEl) {
+    itemsEl.innerHTML = ids
+      .map((id) => {
+        const product = data.products.find((p) => p.id === id);
+        if (!product) return '';
+        const qty = cart[id];
+        subtotal += product.price * qty;
+        return `
+          <div class="flex items-center gap-3">
+            <img src="${esc(product.image)}" alt="" class="h-14 w-12 shrink-0 rounded-lg border border-line object-cover object-top" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[14.5px] font-semibold">${esc(product.name)}</p>
+              <p class="text-[13.5px] text-muted">× ${qty}</p>
+            </div>
+            <b class="shrink-0 text-[14.5px]">${formatRs(product.price * qty)}</b>
+          </div>`;
+      })
+      .join('');
+  }
+
+  const deliveryFee = data?.deliveryFee ?? 300;
+  const total = subtotal + (ids.length > 0 ? deliveryFee : 0);
+  if (subtotalEl) subtotalEl.textContent = formatRs(subtotal);
+  if (totalEl) totalEl.textContent = formatRs(total);
+  if (completeBtn) {
+    const template = completeBtn.dataset.completeTemplate ?? 'Complete order Rs {total}';
+    completeBtn.textContent = template.replace('{total}', total.toLocaleString('en-PK'));
+  }
+
+  if (ids.length === 0) {
+    emptyEl?.classList.remove('hidden');
+    mainEl?.classList.add('hidden');
+  }
+
+  form?.querySelectorAll<HTMLInputElement>('input[required]').forEach((input) => {
+    input.addEventListener('input', () => {
+      input.classList.remove('border-red-500');
+    });
+  });
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const required = Array.from(form.querySelectorAll<HTMLInputElement>('input[required]'));
+    const missing = required.filter((input) => input.value.trim() === '');
+    if (missing.length > 0) {
+      missing.forEach((input) => input.classList.add('border-red-500'));
+      errorEl?.classList.remove('hidden');
+      missing[0]?.focus();
+      return;
+    }
+    errorEl?.classList.add('hidden');
+
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    const orderId = `HG-${Array.from(bytes, (b) => chars[b % chars.length]).join('')}`;
+
+    const totalText = totalEl?.textContent ?? formatRs(total);
+    const orderIdEl = document.getElementById('confirmation-order-id');
+    const totalConfirmEl = document.getElementById('confirmation-total');
+    const waBtn = document.getElementById('confirmation-whatsapp') as HTMLAnchorElement | null;
+    if (orderIdEl) orderIdEl.textContent = orderId;
+    if (totalConfirmEl) totalConfirmEl.textContent = totalText;
+    if (waBtn) {
+      const message = `Assalam-o-Alaikum, my order ${orderId} (${totalText}). Payment screenshot attached.`;
+      waBtn.href = `https://wa.me/923462428142?text=${encodeURIComponent(message)}`;
+    }
+
+    localStorage.removeItem(CART_KEY);
+    localStorage.removeItem(EXPIRY_KEY);
+    const badge = document.getElementById('cart-count-badge');
+    if (badge) {
+      badge.textContent = '0';
+      badge.classList.add('hidden');
+    }
+
+    mainEl?.classList.add('hidden');
+    confirmEl?.classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>

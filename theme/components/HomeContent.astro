@@ -2,10 +2,12 @@
 import type { Locale } from '@theme/i18n';
 import { localizeUrl, t, ta } from '@theme/i18n';
 import siteConfig from '@theme/config/site.json';
-import productsConfig from '@theme/config/products.json';
+import { products, productTypes } from '@theme/lib/shop';
 import HowItWorks from '@theme/components/HowItWorks.astro';
 import ChartTable from '@theme/components/ChartTable.astro';
 import Faq from '@theme/components/Faq.astro';
+import ProductCard from '@theme/components/ProductCard.astro';
+import ReviewsSlider from '@theme/components/ReviewsSlider.astro';
 
 export interface Props {
   locale: Locale;
@@ -20,31 +22,12 @@ interface WhyItem {
   title: string;
   text: string;
 }
-interface ReviewItem {
-  title: string;
-  text: string;
-}
 
 const steps = ta<Step[]>(locale, 'home.steps') ?? [];
 const whyItems = ta<WhyItem[]>(locale, 'home.why') ?? [];
-const reviews = ta<ReviewItem[]>(locale, 'home.reviews') ?? [];
 const trust = ta<string[]>(locale, 'home.trust') ?? [];
 const collections = ta<Record<string, string>>(locale, 'home.collections') ?? {};
-
-const products = productsConfig as Array<{
-  id: string;
-  name: string;
-  pack: string;
-  price: number;
-  category: string;
-  stock: number;
-  image: string;
-}>;
-
-function waOrderLink(productName: string): string {
-  const text = `Assalam-o-Alaikum, mujhe ${productName} order karna hai`;
-  return `https://wa.me/923462428142?text=${encodeURIComponent(text)}`;
-}
+const types = productTypes();
 ---
 
 <!-- Hero -->
@@ -101,43 +84,108 @@ function waOrderLink(productName: string): string {
     <h2 id="shop-title" class="text-3xl">{t(locale, 'home.shopTitle')}</h2>
     <p class="mt-2 text-muted">{t(locale, 'home.shopSubtitle')}</p>
   </div>
-  <div class="mt-9 grid gap-6 md:grid-cols-3">
-    {
-      products.map((product) => (
-        <article class="overflow-hidden rounded-[18px] border border-line bg-white">
-          <img
-            src={product.image}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            width="1152"
-            height="2048"
-            class="block h-[220px] w-full object-cover object-top"
-          />
-          <div class="p-5">
-            <span class="mb-2 inline-block rounded-full bg-cream-2 px-2.5 py-1 text-xs font-bold uppercase text-maroon">
-              {product.pack}
-            </span>
-            <h3 class="text-xl">{product.name}</h3>
-            <p class="mt-2 text-xl font-bold text-maroon">
-              Rs {product.price.toLocaleString('en-PK')}{' '}
-              <small class="text-[13px] font-normal text-muted">/ {product.pack}</small>
-            </p>
-            <p class="mt-1 text-[14.5px] text-muted">Fresh cone, fine tip.</p>
-            <a
-              href={waOrderLink(product.name)}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="mt-4 block w-full rounded-full bg-maroon px-5 py-2.5 text-center font-semibold text-white no-underline hover:bg-maroon-2"
-            >
-              {t(locale, 'nav.orderWhatsApp')}
-            </a>
-          </div>
-        </article>
-      ))
-    }
+
+  <!-- Filter & sort bar -->
+  <div class="mt-9 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-2" role="group" aria-label={t(locale, 'shop.filter')}>
+      <button
+        type="button"
+        class="shop-filter rounded-full border border-maroon bg-maroon px-4 py-1.5 text-sm font-semibold text-white"
+        data-filter="all"
+        aria-pressed="true"
+      >
+        {t(locale, 'shop.all')}
+      </button>
+      {
+        types.map((type) => (
+          <button
+            type="button"
+            class="shop-filter rounded-full border border-line bg-white px-4 py-1.5 text-sm font-semibold text-maroon"
+            data-filter={type.slug}
+            aria-pressed="false"
+          >
+            {type.name}
+          </button>
+        ))
+      }
+    </div>
+    <div class="flex items-center gap-3 text-[14.5px]">
+      <span id="product-count" class="font-semibold text-muted">
+        {t(locale, 'shop.productsCount', { n: products.length })}
+      </span>
+      <label class="flex items-center gap-2">
+        <span class="font-semibold">{t(locale, 'shop.sort')}</span>
+        <select
+          id="product-sort"
+          class="rounded-lg border border-line bg-white px-2.5 py-1.5 text-[14.5px] text-ink"
+        >
+          <option value="featured">{t(locale, 'shop.featured')}</option>
+          <option value="price-asc">{t(locale, 'shop.priceLow')}</option>
+          <option value="price-desc">{t(locale, 'shop.priceHigh')}</option>
+          <option value="discount">{t(locale, 'shop.biggestDiscount')}</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div id="product-grid" class="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
+    {products.map((product) => <ProductCard locale={locale} product={product} />)}
   </div>
 </section>
+
+<script>
+  const grid = document.getElementById('product-grid');
+  const countEl = document.getElementById('product-count');
+  const sortEl = document.getElementById('product-sort') as HTMLSelectElement | null;
+  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.shop-filter'));
+  if (grid) {
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('.product-card'));
+    const originalOrder = [...cards];
+    const countTemplate = countEl?.textContent ?? '';
+    let activeFilter = 'all';
+
+    function applyFilter(): void {
+      let visible = 0;
+      cards.forEach((card) => {
+        const show = activeFilter === 'all' || card.dataset.type === activeFilter;
+        card.classList.toggle('hidden', !show);
+        if (show) visible += 1;
+      });
+      if (countEl) {
+        countEl.textContent = countTemplate.replace(/\d+/, String(visible));
+      }
+    }
+
+    function applySort(): void {
+      const mode = sortEl?.value ?? 'featured';
+      const sorted = [...cards];
+      if (mode === 'price-asc') sorted.sort((a, b) => Number(a.dataset.price) - Number(b.dataset.price));
+      else if (mode === 'price-desc') sorted.sort((a, b) => Number(b.dataset.price) - Number(a.dataset.price));
+      else if (mode === 'discount') sorted.sort((a, b) => Number(b.dataset.discount) - Number(a.dataset.discount));
+      else sorted.sort((a, b) => originalOrder.indexOf(a) - originalOrder.indexOf(b));
+      sorted.forEach((card) => grid?.appendChild(card));
+      applyFilter();
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter ?? 'all';
+        filterBtns.forEach((b) => {
+          const on = b === btn;
+          b.setAttribute('aria-pressed', String(on));
+          b.classList.toggle('bg-maroon', on);
+          b.classList.toggle('text-white', on);
+          b.classList.toggle('bg-white', !on);
+          b.classList.toggle('border-line', !on);
+          b.classList.toggle('border-maroon', on);
+        });
+        applyFilter();
+      });
+    });
+
+    sortEl?.addEventListener('change', applySort);
+  }
+</script>
 
 <!-- Collections -->
 <section class="bg-white py-14" aria-labelledby="collections-title">
@@ -200,22 +248,13 @@ function waOrderLink(productName: string): string {
 <!-- Price table / chart -->
 <ChartTable locale={locale} products={products} />
 
-<!-- Reviews (intentionally empty placeholder — no invented reviews) -->
+<!-- Reviews slider (sample reviews — see theme/config/reviews.json) -->
 <section class="bg-white py-14" aria-labelledby="reviews-title">
   <div class="mx-auto max-w-[640px] text-center">
     <h2 id="reviews-title" class="text-3xl">{t(locale, 'home.reviewsTitle')}</h2>
     <p class="mt-2 text-muted">{t(locale, 'home.reviewsSubtitle')}</p>
   </div>
-  <div class="mt-9 grid gap-6 md:grid-cols-3">
-    {
-      reviews.map((review) => (
-        <div class="rounded-2xl border border-dashed border-gold bg-white p-6 text-[14.5px] text-muted">
-          <b class="text-maroon">— {review.title}</b>
-          <p class="mt-2">{review.text}</p>
-        </div>
-      ))
-    }
-  </div>
+  <ReviewsSlider locale={locale} />
 </section>
 
 <!-- Order / advance payment -->

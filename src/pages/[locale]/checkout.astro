@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import CheckoutContent from '@theme/components/CheckoutContent.astro';
+import { getLocaleFromParams, getLocaleStaticPaths, t } from '@theme/i18n';
+
+export function getStaticPaths() {
+  return getLocaleStaticPaths();
+}
+
+const locale = getLocaleFromParams(Astro.params);
+---
+
+<BaseLayout
+  title={`${t(locale, 'checkout.title')} | HennaGlow`}
+  description="Checkout — advance payment only (Easypaisa). Delivery Rs 300 all over Pakistan."
+  locale={locale}
+  path="/checkout/"
+  noindex
+>
+  <CheckoutContent locale={locale} />
+</BaseLayout>

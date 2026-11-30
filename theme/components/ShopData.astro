@@ -1,0 +1,26 @@
+---
+// Shop data for the client-side cart and checkout: the full product list
+// plus the numbers the cart needs, embedded as JSON so no fetch is needed.
+// Keep the `<` escaping — a raw "</script>" inside the JSON would break
+// the page.
+import siteConfig from '@theme/config/site.json';
+import { products } from '@theme/lib/shop';
+
+const shopData = {
+  products: products.map((p) => ({
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    originalPrice: p.originalPrice,
+    image: p.image,
+    type: p.type,
+  })),
+  deliveryFee: siteConfig.deliveryFee,
+  deliveryDays: siteConfig.deliveryDays,
+  payment: siteConfig.payment,
+  whatsapp: siteConfig.whatsapp,
+};
+const json = JSON.stringify(shopData).replace(/</g, '\\u003c');
+---
+
+<script id="hennaglow-shop-data" type="application/json" set:html={json} />

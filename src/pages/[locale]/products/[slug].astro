@@ -1,0 +1,58 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@theme/layouts/BaseLayout.astro';
+import ProductDetail from '@theme/components/ProductDetail.astro';
+import { getLocaleFromParams, NON_DEFAULT_LOCALES } from '@theme/i18n';
+import { products, type Product } from '@theme/lib/shop';
+import siteConfig from '@theme/config/site.json';
+
+export const getStaticPaths: GetStaticPaths = () =>
+  products.flatMap((p) =>
+    NON_DEFAULT_LOCALES.map((locale) => ({
+      params: { locale, slug: p.id },
+      props: { product: p },
+    })),
+  );
+
+const { product } = Astro.props as { product: Product };
+const locale = getLocaleFromParams(Astro.params);
+const siteUrl = siteConfig.url.replace(/\/$/, '');
+const productUrl = `${siteUrl}/${locale}/products/${product.id}/`;
+
+const productSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: product.name,
+  image: `${siteUrl}${product.image}`,
+  description: product.description,
+  brand: { '@type': 'Brand', name: siteConfig.name },
+  offers: {
+    '@type': 'Offer',
+    url: productUrl,
+    priceCurrency: 'PKR',
+    price: product.price,
+    availability: 'https://schema.org/InStock',
+  },
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/${locale}/` },
+    { '@type': 'ListItem', position: 2, name: 'Shop', item: `${siteUrl}/${locale}/#shop` },
+    { '@type': 'ListItem', position: 3, name: product.name, item: productUrl },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${product.name} | HennaGlow`}
+  description={product.description}
+  locale={locale}
+  path={`/products/${product.id}/`}
+  ogImage={`${siteUrl}${product.image}`}
+  extraSchema={[productSchema, breadcrumbSchema]}
+>
+  <ProductDetail locale={locale} product={product} />
+</BaseLayout>

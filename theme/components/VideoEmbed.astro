@@ -1,0 +1,63 @@
+---
+import type { ProductVideo } from '@theme/lib/shop';
+
+export interface Props {
+  video: ProductVideo;
+}
+const { video } = Astro.props;
+
+function youtubeEmbed(src: string): string | null {
+  const watch = src.match(/[?&]v=([\w-]{6,})/);
+  if (watch) return `https://www.youtube.com/embed/${watch[1]}`;
+  const short = src.match(/youtu\.be\/([\w-]{6,})/);
+  if (short) return `https://www.youtube.com/embed/${short[1]}`;
+  const embed = src.match(/youtube\.com\/embed\/([\w-]{6,})/);
+  if (embed) return src;
+  return null;
+}
+
+const yt = video.kind === 'youtube' ? youtubeEmbed(video.src) : null;
+---
+
+{
+  video.kind === 'local' && (
+    <video
+      controls
+      preload="metadata"
+      playsinline
+      src={video.src}
+      title={video.title}
+      class="block aspect-[9/16] w-full max-w-[360px] rounded-[18px] border border-line bg-black object-cover"
+    />
+  )
+}
+
+{
+  video.kind === 'youtube' && yt && (
+    <div class="aspect-video w-full max-w-[560px] overflow-hidden rounded-[18px] border border-line">
+      <iframe
+        src={yt}
+        title={video.title}
+        class="h-full w-full border-0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+        loading="lazy"
+      />
+    </div>
+  )
+}
+
+{
+  video.kind === 'tiktok' && (
+    <div class="w-full max-w-[360px]">
+      <blockquote class="tiktok-embed" cite={video.src} data-video-id={video.src.split('/').filter(Boolean).pop()} style="max-width: 325px; min-width: 325px;">
+        <section>
+          <a target="_blank" rel="noopener noreferrer" title={video.title} href={video.src}>
+            {video.title}
+          </a>
+        </section>
+      </blockquote>
+      <script async src="https://www.tiktok.com/embed.js"></script>
+    </div>
+  )
+}

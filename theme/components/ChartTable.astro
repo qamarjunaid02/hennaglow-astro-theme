@@ -2,16 +2,7 @@
 import type { Locale } from '@theme/i18n';
 import { t } from '@theme/i18n';
 import siteConfig from '@theme/config/site.json';
-
-export interface Product {
-  id: string;
-  name: string;
-  pack: string;
-  price: number;
-  category: string;
-  stock: number;
-  image: string;
-}
+import { formatRs, type Product } from '@theme/lib/shop';
 
 export interface Props {
   locale: Locale;
@@ -35,6 +26,7 @@ const deliveryFee = siteConfig.deliveryFee;
           <th scope="col" class="px-5 py-3 font-bold">Product</th>
           <th scope="col" class="px-5 py-3 font-bold">Pack</th>
           <th scope="col" class="px-5 py-3 font-bold">Price</th>
+          <th scope="col" class="px-5 py-3 font-bold">Original</th>
           <th scope="col" class="px-5 py-3 font-bold">Delivery</th>
         </tr>
       </thead>
@@ -46,7 +38,8 @@ const deliveryFee = siteConfig.deliveryFee;
                 {product.name}
               </th>
               <td class="px-5 py-3">{product.pack}</td>
-              <td class="px-5 py-3 font-bold text-maroon">Rs {product.price.toLocaleString('en-PK')}</td>
+              <td class="px-5 py-3 font-bold text-maroon">{formatRs(product.price)}</td>
+              <td class="px-5 py-3 text-muted line-through">{formatRs(product.originalPrice)}</td>
               <td class="px-5 py-3">Rs {deliveryFee.toLocaleString('en-PK')}</td>
             </tr>
           ))
@@ -61,7 +54,12 @@ const deliveryFee = siteConfig.deliveryFee;
         <div class="mb-4 last:mb-0">
           <div class="mb-1 flex items-baseline justify-between gap-3 text-[15px]">
             <span class="font-semibold">{product.name}</span>
-            <span class="font-bold text-maroon">Rs {product.price.toLocaleString('en-PK')}</span>
+            <span class="font-bold text-maroon">
+              {formatRs(product.price)}
+              <span class="ms-2 text-[13px] font-normal text-muted line-through">
+                {formatRs(product.originalPrice)}
+              </span>
+            </span>
           </div>
           <div class="h-3 overflow-hidden rounded-full bg-cream-2">
             <div

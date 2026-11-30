@@ -1,0 +1,196 @@
+---
+import type { Locale } from '@theme/i18n';
+import { t } from '@theme/i18n';
+import { productTypes, reviews, type Review } from '@theme/lib/shop';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const types = productTypes();
+
+function stars(rating: number): string {
+  return '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating));
+}
+---
+
+<div id="reviews-slider" class="mt-9">
+  <div class="mb-5 flex flex-wrap justify-center gap-2" role="group" aria-label={t(locale, 'shop.filter')}>
+    <button
+      type="button"
+      class="review-filter rounded-full border border-maroon bg-maroon px-4 py-1.5 text-sm font-semibold text-white"
+      data-filter="all"
+      aria-pressed="true"
+    >
+      {t(locale, 'shop.all')}
+    </button>
+    {
+      types.map((type) => (
+        <button
+          type="button"
+          class="review-filter rounded-full border border-line bg-white px-4 py-1.5 text-sm font-semibold text-maroon"
+          data-filter={type.slug}
+          aria-pressed="false"
+        >
+          {type.name}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="relative mx-auto max-w-[680px]">
+    <div id="review-slides" class="min-h-[190px]">
+      {
+        reviews.map((review: Review, index: number) => (
+          <figure
+            class="review-slide rounded-2xl border border-line bg-white p-6 text-center"
+            data-type={review.typeSlug}
+            data-index={index}
+            hidden={index !== 0}
+          >
+            <div class="text-xl tracking-[3px] text-gold" aria-label={`${review.rating} / 5`}>
+              {stars(review.rating)}
+            </div>
+            <blockquote class="mt-3 text-[16px] leading-relaxed">“{review.text}”</blockquote>
+            <figcaption class="mt-3 text-[14.5px] text-muted">
+              <b class="text-maroon">— {review.name}</b> · {review.city}
+              <span class="ms-2 rounded-full bg-cream-2 px-2.5 py-0.5 text-xs font-bold text-maroon">
+                {review.type}
+              </span>
+            </figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <button
+      type="button"
+      id="review-prev"
+      class="absolute top-1/2 -translate-y-1/2 rounded-full border border-line bg-white px-3 py-2 text-lg font-bold text-maroon shadow ltr:-left-2 rtl:-right-2 md:ltr:-left-6 md:rtl:-right-6"
+      aria-label={t(locale, 'common.prev')}
+    >
+      ‹
+    </button>
+    <button
+      type="button"
+      id="review-next"
+      class="absolute top-1/2 -translate-y-1/2 rounded-full border border-line bg-white px-3 py-2 text-lg font-bold text-maroon shadow ltr:-right-2 rtl:-left-2 md:ltr:-right-6 md:rtl:-left-6"
+      aria-label={t(locale, 'common.next')}
+    >
+      ›
+    </button>
+  </div>
+
+  <div id="review-dots" class="mt-5 flex justify-center gap-2" role="tablist" aria-label={t(locale, 'product.reviews')}>
+    {
+      reviews.map((review: Review, index: number) => (
+        <button
+          type="button"
+          class="review-dot h-2.5 w-2.5 rounded-full bg-line"
+          data-slide={index}
+          data-type={review.typeSlug}
+          role="tab"
+          aria-label={`Review ${index + 1}`}
+        />
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  const root = document.getElementById('reviews-slider');
+  if (root) {
+    const slides = Array.from(root.querySelectorAll<HTMLElement>('.review-slide'));
+    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('.review-dot'));
+    const filters = Array.from(root.querySelectorAll<HTMLButtonElement>('.review-filter'));
+    const prevBtn = document.getElementById('review-prev');
+    const nextBtn = document.getElementById('review-next');
+    let activeFilter = 'all';
+    let current = 0;
+    let timer: number | undefined;
+
+    function visibleSlides(): HTMLElement[] {
+      return slides.filter(
+        (s) => activeFilter === 'all' || s.dataset.type === activeFilter,
+      );
+    }
+
+    function show(slide: HTMLElement | undefined): void {
+      if (!slide) return;
+      const list = visibleSlides();
+      const idx = list.indexOf(slide);
+      if (idx === -1) return;
+      current = idx;
+      slides.forEach((s) => {
+        s.hidden = true;
+      });
+      slide.hidden = false;
+      dots.forEach((d) => {
+        const on = d.dataset.type === slide.dataset.type && Number(d.dataset.slide) === Number(slide.dataset.index);
+        d.classList.toggle('bg-maroon', on);
+        d.classList.toggle('bg-line', !on);
+        d.style.display =
+          activeFilter === 'all' || d.dataset.type === activeFilter ? '' : 'none';
+      });
+    }
+
+    function go(delta: number): void {
+      const list = visibleSlides();
+      if (list.length === 0) return;
+      const next = (current + delta + list.length) % list.length;
+      show(list[next]);
+    }
+
+    function startAuto(): void {
+      stopAuto();
+      timer = window.setInterval(() => go(1), 5000);
+    }
+
+    function stopAuto(): void {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+    }
+
+    prevBtn?.addEventListener('click', () => {
+      go(-1);
+      startAuto();
+    });
+    nextBtn?.addEventListener('click', () => {
+      go(1);
+      startAuto();
+    });
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const target = slides.find((s) => Number(s.dataset.index) === Number(dot.dataset.slide));
+        show(target);
+        startAuto();
+      });
+    });
+    filters.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter ?? 'all';
+        filters.forEach((b) => {
+          const on = b === btn;
+          b.setAttribute('aria-pressed', String(on));
+          b.classList.toggle('bg-maroon', on);
+          b.classList.toggle('text-white', on);
+          b.classList.toggle('bg-white', !on);
+          b.classList.toggle('border-line', !on);
+          b.classList.toggle('border-maroon', on);
+        });
+        show(visibleSlides()[0]);
+        startAuto();
+      });
+    });
+
+    root.addEventListener('mouseenter', stopAuto);
+    root.addEventListener('mouseleave', startAuto);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopAuto();
+      else startAuto();
+    });
+
+    show(visibleSlides()[0]);
+    startAuto();
+  }
+</script>
