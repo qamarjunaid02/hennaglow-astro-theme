@@ -1,0 +1,11 @@
+# Cloudflare Worker (Static Assets) config for the HennaGlow Astro theme.
+# The Cloudflare project connected to this repo was created as a Worker
+# service (not a Pages project), and its Deploy command is
+# `npx wrangler deploy`. The dashboard refuses to save an empty deploy
+# command, so this file tells Wrangler to serve the built static output
+# in ./dist as assets instead of looking for a Worker script.
+name = "hennaglow-astro-theme"
+compatibility_date = "2026-11-30"
+
+[assets]
+directory = "./dist"

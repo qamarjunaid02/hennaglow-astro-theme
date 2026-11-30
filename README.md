@@ -72,6 +72,9 @@ npm run check    # astro check (types + content)
 
 ## Deploy
 
-The project uses the Cloudflare adapter: deploy the `dist/` output on
-Cloudflare Pages (direct upload or via `wrangler pages deploy dist`, no build
-command override needed; `npm run build` is the default).
+The project uses the Cloudflare adapter and deploys as a Worker with static
+assets: the connected Cloudflare project runs `npm run build` and then
+`npx wrangler deploy`, which serves `dist/` from `wrangler.toml` (`[assets]`,
+directory `./dist`). Live URL: https://hennaglow-astro-theme.2428142.workers.dev
+(no `pages.dev` domain — the Cloudflare project is a Worker service, not a
+Pages project; the dashboard will not save an empty Deploy command).
