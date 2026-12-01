@@ -1,8 +1,15 @@
 ---
 // HennaGlow admin panel — standalone page (no shop header, cart or nav).
-// Login with the Firebase admin account, then view orders newest-first
-// and update their status. This page is noindex and excluded from the
-// sitemap, robots.txt and the HTML sitemap page.
+// Login with the Firebase admin account, then manage orders (newest-first,
+// status updates), products and reviews in Firestore. This page is noindex
+// and excluded from the sitemap, robots.txt and the HTML sitemap page.
+import { products, reviews } from '@theme/lib/shop';
+
+// Seed data (Firestore khali ho to "Seed karein" se yehi 9 products / 6
+// reviews Firestore mein likhe jate hain). `<` ko \u003c se replace kiya
+// gaya hai taake JSON <script> tag ke andar valid rahe.
+const seedProductsJson = JSON.stringify(products).replaceAll('<', '\\u003c');
+const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
 ---
 
 <!doctype html>
@@ -50,6 +57,8 @@
       .btn-sm { padding: 7px 16px; font-size: 13.5px; }
       .btn-outline { background: #fff; color: var(--maroon); border: 2px solid var(--maroon); }
       .btn-outline:hover { background: var(--cream2); }
+      .btn-danger { background: #fff; color: #8a1f1f; border: 2px solid #e0a8a8; }
+      .btn-danger:hover { background: #fdecea; }
       .btn:disabled { background: #b9a89c; cursor: not-allowed; }
       .err { background: #fdecea; color: #8a1f1f; border: 1px solid #f0b4b4; border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
       .ok { background: #e9f7ef; color: #1d5c33; border: 1px solid #a8d9b8; border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
@@ -83,6 +92,20 @@
         background: #fff;
       }
       .field input:focus, .field select:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+      .field textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d8c4ae;
+        border-radius: 10px;
+        font-size: 15px;
+        font-family: inherit;
+        background: #fff;
+        min-height: 84px;
+        resize: vertical;
+      }
+      .field textarea:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+      .check-row { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+      .check-row input { width: 18px; height: 18px; accent-color: var(--maroon); }
 
       /* ---------- app shell ---------- */
       .shell { display: none; min-height: 100vh; }
@@ -114,6 +137,14 @@
         color: #f3e2d8;
         text-decoration: none;
         font-size: 15px;
+      }
+      button.nav-item {
+        background: none;
+        border: 0;
+        font: inherit;
+        cursor: pointer;
+        width: 100%;
+        text-align: left;
       }
       .nav-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
       .nav-item.active { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 600; }
@@ -148,6 +179,11 @@
       .topbar h1 { font-size: 28px; line-height: 1.2; }
       .topbar h1 span { font-size: 18px; color: var(--muted); font-family: system-ui, sans-serif; font-weight: 600; }
       .topbar .note { margin-top: 6px; max-width: 640px; }
+      .topbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+      /* ---------- tabs ---------- */
+      .tab-section { display: none; }
+      .tab-section.active { display: block; }
 
       /* ---------- stat cards ---------- */
       .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
@@ -189,10 +225,10 @@
       }
       .search-box input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
 
-      /* ---------- orders table ---------- */
+      /* ---------- tables ---------- */
       .table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
-      table.orders { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 14.5px; }
-      table.orders th {
+      table.orders, table.admin-table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 14.5px; }
+      table.orders th, table.admin-table th {
         text-align: left;
         font-size: 12.5px;
         text-transform: uppercase;
@@ -202,8 +238,8 @@
         border-bottom: 1px solid var(--line);
         background: #fffaf3;
       }
-      table.orders td { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-      table.orders tbody tr:last-child td { border-bottom: 0; }
+      table.orders td, table.admin-table td { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.orders tbody tr:last-child td, table.admin-table tbody tr:last-child td { border-bottom: 0; }
       tr.order-row { cursor: pointer; }
       tr.order-row:hover { background: #fffaf3; }
       tr.detail-row td { background: #fffaf3; padding: 18px; }
@@ -252,6 +288,30 @@
       }
       .empty { padding: 34px 20px; text-align: center; color: var(--muted); }
 
+      /* ---------- forms / seed ---------- */
+      .form-card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 18px;
+      }
+      .form-card h3 { font-size: 17px; margin-bottom: 12px; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .form-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+      .seed-box {
+        background: #fff;
+        border: 1px dashed var(--gold);
+        border-radius: 14px;
+        padding: 16px 18px;
+        margin-bottom: 16px;
+      }
+      .seed-box p { margin-bottom: 10px; font-size: 14.5px; }
+      .thumb { width: 48px; height: 48px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); }
+      .stars { color: var(--gold); letter-spacing: 1px; white-space: nowrap; }
+      .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
       @media (max-width: 900px) {
         .shell.open { display: block; }
         .sidebar {
@@ -272,6 +332,7 @@
         .search-box { margin-left: 0; width: 100%; }
         .search-box input { width: 100%; min-width: 0; }
         .detail-grid { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: 1fr; }
       }
     </style>
   </head>
@@ -314,7 +375,9 @@
       <aside class="sidebar">
         <a class="side-brand" href="/admin/">Henna<span>Glow</span><small>Admin Panel</small></a>
         <nav class="side-nav">
-          <a class="nav-item active" href="/admin/">Orders <span class="nav-count" id="sideOrderCount"></span></a>
+          <button type="button" class="nav-item active" data-tab="orders">Orders <span class="nav-count" id="sideOrderCount"></span></button>
+          <button type="button" class="nav-item" data-tab="products">Products</button>
+          <button type="button" class="nav-item" data-tab="reviews">Reviews</button>
           <a class="nav-item" href="/" target="_blank" rel="noopener">View Store ↗</a>
         </nav>
         <div class="side-foot">
@@ -325,77 +388,266 @@
 
       <div class="main">
         <div class="main-inner">
-          <div class="topbar">
-            <div>
-              <h1>Orders <span id="orderCount"></span></h1>
-              <p class="note">
-                Naye orders sab se upar. Payment screenshot WhatsApp par aata hai — dekh kar verify
-                karein, phir status badlein: Payment Pending → Confirmed → Packed → Shipped →
-                Delivered (ya Cancelled).
-              </p>
+          <!-- ORDERS -->
+          <section id="tab-orders" class="tab-section active">
+            <div class="topbar">
+              <div>
+                <h1>Orders <span id="orderCount"></span></h1>
+                <p class="note">
+                  Naye orders sab se upar. Payment screenshot WhatsApp par aata hai — dekh kar verify
+                  karein, phir status badlein: Payment Pending → Confirmed → Packed → Shipped →
+                  Delivered (ya Cancelled).
+                </p>
+              </div>
+              <button class="btn btn-sm btn-outline" id="refreshBtn" type="button">Refresh</button>
             </div>
-            <button class="btn btn-sm btn-outline" id="refreshBtn" type="button">Refresh</button>
-          </div>
 
-          <div class="stats">
-            <div class="stat">
-              <div class="label">Total Orders</div>
-              <div class="value" id="statTotal">—</div>
-              <div class="sub">All time</div>
+            <div class="stats">
+              <div class="stat">
+                <div class="label">Total Orders</div>
+                <div class="value" id="statTotal">—</div>
+                <div class="sub">All time</div>
+              </div>
+              <div class="stat">
+                <div class="label">Payment Pending</div>
+                <div class="value" id="statPending">—</div>
+                <div class="sub">Awaiting verification</div>
+              </div>
+              <div class="stat">
+                <div class="label">Delivered</div>
+                <div class="value" id="statDelivered">—</div>
+                <div class="sub">Completed orders</div>
+              </div>
+              <div class="stat">
+                <div class="label">Revenue</div>
+                <div class="value" id="statRevenue">—</div>
+                <div class="sub">Excluding cancelled</div>
+              </div>
             </div>
-            <div class="stat">
-              <div class="label">Payment Pending</div>
-              <div class="value" id="statPending">—</div>
-              <div class="sub">Awaiting verification</div>
-            </div>
-            <div class="stat">
-              <div class="label">Delivered</div>
-              <div class="value" id="statDelivered">—</div>
-              <div class="sub">Completed orders</div>
-            </div>
-            <div class="stat">
-              <div class="label">Revenue</div>
-              <div class="value" id="statRevenue">—</div>
-              <div class="sub">Excluding cancelled</div>
-            </div>
-          </div>
 
-          <div class="filters">
-            <div class="pills" id="statusPills"></div>
-            <div class="search-box">
-              <input
-                id="orderSearch"
-                type="search"
-                placeholder="Search order ID, customer, phone…"
-                aria-label="Search orders"
-              />
+            <div class="filters">
+              <div class="pills" id="statusPills"></div>
+              <div class="search-box">
+                <input
+                  id="orderSearch"
+                  type="search"
+                  placeholder="Search order ID, customer, phone…"
+                  aria-label="Search orders"
+                />
+              </div>
             </div>
-          </div>
 
-          <div id="panelMsg"></div>
-          <div class="table-wrap">
-            <table class="orders">
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="orderRows"></tbody>
-            </table>
-            <div class="empty" id="orderEmpty" style="display:none">Abhi koi order nahi hai.</div>
-          </div>
+            <div id="panelMsg"></div>
+            <div class="table-wrap">
+              <table class="orders">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="orderRows"></tbody>
+              </table>
+              <div class="empty" id="orderEmpty" style="display:none">Abhi koi order nahi hai.</div>
+            </div>
+          </section>
+
+          <!-- PRODUCTS -->
+          <section id="tab-products" class="tab-section">
+            <div class="topbar">
+              <div>
+                <h1>Products <span id="productCount"></span></h1>
+                <p class="note">
+                  Products, rates, discounts aur stock yahan se badlein. Site par tab dikhega jab
+                  dobara deploy hoga.
+                </p>
+              </div>
+              <div class="topbar-actions">
+                <button class="btn btn-sm btn-outline" id="refreshProductsBtn" type="button">Refresh</button>
+                <button class="btn btn-sm" id="addProductBtn" type="button">+ Add Product</button>
+              </div>
+            </div>
+
+            <div id="productMsg"></div>
+            <div class="seed-box" id="productSeed" style="display:none">
+              <p><b>Firestore mein abhi koi product nahi hai.</b> Site abhi JSON config se chal rahi hai. Pehle se tayyar 9 products Firestore mein likhne ke liye Seed karein.</p>
+              <button class="btn btn-sm" id="seedProductsBtn" type="button">Seed karein</button>
+            </div>
+
+            <div class="form-card" id="productFormCard" style="display:none">
+              <h3 id="productFormTitle">Add Product</h3>
+              <form id="productForm">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="pf-id">Product ID (slug)</label>
+                    <input id="pf-id" type="text" placeholder="jaise: fresh-single" />
+                    <p class="note">Naam se khud ban jata hai; zaroorat ho to badal sakte hain. Edit karte waqt nahi badal sakta.</p>
+                  </div>
+                  <div class="field">
+                    <label for="pf-name">Name *</label>
+                    <input id="pf-name" type="text" required placeholder="jaise: Fresh Henna Cone — Single" />
+                  </div>
+                  <div class="field">
+                    <label for="pf-type">Type</label>
+                    <input id="pf-type" type="text" list="typeList" value="Fresh Cones" />
+                    <datalist id="typeList">
+                      <option value="Fresh Cones"></option>
+                      <option value="Bridal Cones"></option>
+                      <option value="Arabic Cones"></option>
+                    </datalist>
+                  </div>
+                  <div class="field">
+                    <label for="pf-pack">Pack</label>
+                    <select id="pf-pack">
+                      <option>Single</option>
+                      <option>Pack of 3</option>
+                      <option>Pack of 5</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="pf-price">Price Rs *</label>
+                    <input id="pf-price" type="number" min="0" step="1" required placeholder="150" />
+                  </div>
+                  <div class="field">
+                    <label for="pf-original">Original Price Rs</label>
+                    <input id="pf-original" type="number" min="0" step="1" placeholder="khali = koi discount nahi" />
+                  </div>
+                  <div class="field">
+                    <label for="pf-stock">Stock</label>
+                    <input id="pf-stock" type="number" min="0" step="1" value="100" />
+                  </div>
+                  <div class="field">
+                    <label for="pf-image">Image URL</label>
+                    <input id="pf-image" type="text" value="/images/cone-product.webp" />
+                  </div>
+                  <div class="field full">
+                    <label for="pf-description">Description</label>
+                    <textarea id="pf-description" placeholder="Product ki tafseel…"></textarea>
+                  </div>
+                  <div class="field full">
+                    <label class="check-row"><input id="pf-active" type="checkbox" checked /> Active (site par dikhaye)</label>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn" type="submit">Save Product</button>
+                  <button class="btn btn-outline" type="button" id="productFormCancel">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>Product</th>
+                    <th>Type / Pack</th>
+                    <th>Price</th>
+                    <th>Original</th>
+                    <th>Stock</th>
+                    <th>Active</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="productRows"></tbody>
+              </table>
+              <div class="empty" id="productEmpty" style="display:none">Abhi koi product nahi hai.</div>
+            </div>
+          </section>
+
+          <!-- REVIEWS -->
+          <section id="tab-reviews" class="tab-section">
+            <div class="topbar">
+              <div>
+                <h1>Reviews <span id="reviewCount"></span></h1>
+                <p class="note">
+                  Customer reviews yahan se add ya edit karein. Site par tab dikhengi jab dobara
+                  deploy hoga.
+                </p>
+              </div>
+              <div class="topbar-actions">
+                <button class="btn btn-sm btn-outline" id="refreshReviewsBtn" type="button">Refresh</button>
+                <button class="btn btn-sm" id="addReviewBtn" type="button">+ Add Review</button>
+              </div>
+            </div>
+
+            <div id="reviewMsg"></div>
+            <div class="seed-box" id="reviewSeed" style="display:none">
+              <p><b>Firestore mein abhi koi review nahi hai.</b> Site abhi JSON config se chal rahi hai. Pehle se tayyar 6 sample reviews Firestore mein likhne ke liye Seed karein.</p>
+              <button class="btn btn-sm" id="seedReviewsBtn" type="button">Seed karein</button>
+            </div>
+
+            <div class="form-card" id="reviewFormCard" style="display:none">
+              <h3 id="reviewFormTitle">Add Review</h3>
+              <form id="reviewForm">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="rf-name">Name *</label>
+                    <input id="rf-name" type="text" required placeholder="jaise: Ayesha K." />
+                  </div>
+                  <div class="field">
+                    <label for="rf-city">City</label>
+                    <input id="rf-city" type="text" placeholder="jaise: Lahore" />
+                  </div>
+                  <div class="field">
+                    <label for="rf-type">Type</label>
+                    <input id="rf-type" type="text" list="typeList" value="Fresh Cones" />
+                  </div>
+                  <div class="field">
+                    <label for="rf-rating">Rating</label>
+                    <select id="rf-rating">
+                      <option value="5" selected>5 ★</option>
+                      <option value="4">4 ★</option>
+                      <option value="3">3 ★</option>
+                      <option value="2">2 ★</option>
+                      <option value="1">1 ★</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <label for="rf-text">Review *</label>
+                    <textarea id="rf-text" required placeholder="Customer ne kya kaha…"></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn" type="submit">Save Review</button>
+                  <button class="btn btn-outline" type="button" id="reviewFormCancel">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>City</th>
+                    <th>Type</th>
+                    <th>Rating</th>
+                    <th>Review</th>
+                    <th>Sample</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="reviewRows"></tbody>
+              </table>
+              <div class="empty" id="reviewEmpty" style="display:none">Abhi koi review nahi hai.</div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
 
+    <!-- Seed data (JSON) for the admin panel -->
+    <script type="application/json" id="seed-products" set:html={seedProductsJson}></script>
+    <script type="application/json" id="seed-reviews" set:html={seedReviewsJson}></script>
+
     <script>
       import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
-      import { collection, query, orderBy, getDocs, doc, updateDoc } from 'firebase/firestore';
+      import { collection, query, orderBy, getDocs, doc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
       import { getFirebaseAuth, getFirebaseDb, COLLECTIONS, ORDER_STATUSES } from '@theme/lib/firebase';
 
       const auth = getFirebaseAuth();
@@ -409,6 +661,11 @@
         delivered: 'Delivered',
         cancelled: 'Cancelled',
       };
+
+      // Har save/delete ke baad ye note dikhaya jata hai: Firestore badal gaya,
+      // site par tab dikhega jab dobara deploy hoga.
+      const PUBLISH_NOTE =
+        "Site par dikhane ke liye dobara deploy karna hoga — Cloudflare dashboard se Retry deployment karein, ya mujhe 'publish kar do' kah dein.";
 
       const loginBox = document.getElementById('loginBox');
       const panel = document.getElementById('panel');
@@ -440,6 +697,33 @@
         return `Rs ${amount.toLocaleString('en-PK')}`;
       }
 
+      function slugify(s: string): string {
+        return (
+          s
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'product'
+        );
+      }
+
+      // Catalogue mein typeSlug fresh / bridal / arabic hain (fresh-cones nahi),
+      // is liye teenon types ka slug yahin se milta hai; koi naya type ho to
+      // slugify se ban jata hai.
+      function typeSlugFor(type: string): string {
+        const t = type.trim().toLowerCase();
+        if (t === 'fresh cones' || t === 'fresh') return 'fresh';
+        if (t === 'bridal cones' || t === 'bridal') return 'bridal';
+        if (t === 'arabic cones' || t === 'arabic') return 'arabic';
+        return slugify(type);
+      }
+
+      function fieldVal(id: string): string {
+        return (
+          (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null)
+            ?.value.trim() ?? ''
+        );
+      }
+
       function statusClass(status: string): string {
         if (status === 'cancelled') return 'b-cancelled';
         if (status === 'delivered') return 'b-delivered';
@@ -449,6 +733,27 @@
         if (status === 'shipped') return 'b-shipped';
         return 'b-pending';
       }
+
+      // ---------- tabs ----------
+      let productsLoaded = false;
+      let reviewsLoaded = false;
+
+      function switchTab(tab: 'orders' | 'products' | 'reviews'): void {
+        document.querySelectorAll<HTMLElement>('.tab-section').forEach((s) => {
+          s.classList.toggle('active', s.id === `tab-${tab}`);
+        });
+        document.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+        });
+        if (tab === 'products' && !productsLoaded) void loadProducts();
+        if (tab === 'reviews' && !reviewsLoaded) void loadReviews();
+      }
+
+      document.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          switchTab((b.getAttribute('data-tab') ?? 'orders') as 'orders' | 'products' | 'reviews');
+        });
+      });
 
       // ---------- auth ----------
       document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
@@ -712,6 +1017,464 @@
           }
         }
       }
+
+      // ---------- seed data (embedded JSON) ----------
+      function seedData(id: string): Array<Record<string, unknown>> {
+        try {
+          const el = document.getElementById(id);
+          if (!el || !el.textContent) return [];
+          const parsed = JSON.parse(el.textContent) as unknown;
+          return Array.isArray(parsed) ? (parsed as Array<Record<string, unknown>>) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      // ---------- products ----------
+      interface ProductDoc {
+        id: string;
+        name?: string;
+        pack?: string;
+        price?: number;
+        originalPrice?: number;
+        category?: string;
+        type?: string;
+        typeSlug?: string;
+        stock?: number;
+        image?: string;
+        description?: string;
+        videos?: Array<{ kind?: string; src?: string; title?: string }>;
+        active?: boolean;
+        createdAt?: { toDate?: () => Date };
+      }
+
+      let allProducts: ProductDoc[] = [];
+      let editingProductId: string | null = null;
+      let productIdTouched = false;
+
+      const productRowsEl = document.getElementById('productRows');
+      const productEmptyEl = document.getElementById('productEmpty');
+      const productSeedEl = document.getElementById('productSeed');
+      const productMsg = document.getElementById('productMsg');
+      const productCountEl = document.getElementById('productCount');
+      const productFormCard = document.getElementById('productFormCard');
+      const productFormTitle = document.getElementById('productFormTitle');
+      const productIdInput = document.getElementById('pf-id') as HTMLInputElement | null;
+
+      function discountPctOf(price: number, originalPrice: number): number {
+        if (!originalPrice || originalPrice <= price) return 0;
+        return Math.round((1 - price / originalPrice) * 100);
+      }
+
+      function renderProducts(): void {
+        if (!productRowsEl) return;
+        const list = [...allProducts].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+        if (productEmptyEl) {
+          productEmptyEl.style.display = list.length === 0 ? 'block' : 'none';
+        }
+        if (productSeedEl) {
+          productSeedEl.style.display = allProducts.length === 0 ? 'block' : 'none';
+        }
+        if (productCountEl) productCountEl.textContent = list.length ? `(${list.length})` : '';
+        productRowsEl.innerHTML = list
+          .map((p) => {
+            const price = Number(p.price ?? 0);
+            const original = Number(p.originalPrice ?? price);
+            const pct = discountPctOf(price, original);
+            const active = p.active !== false;
+            return `<tr>
+              <td><img class="thumb" src="${escapeHtml(p.image || '/images/cone-product.webp')}" alt="" loading="lazy" /></td>
+              <td><b>${escapeHtml(p.name ?? '')}</b><br /><span class="note">${escapeHtml(p.id)}</span></td>
+              <td>${escapeHtml(p.type ?? '')}<br /><span class="note">${escapeHtml(p.pack ?? '')}</span></td>
+              <td><b>${formatRs(price)}</b></td>
+              <td>${pct > 0 ? `${formatRs(original)}<br /><span class="badge b-delivered">SAVE ${pct}%</span>` : '—'}</td>
+              <td>${Number(p.stock ?? 0)}</td>
+              <td>${active ? '<span class="badge b-delivered">Yes</span>' : '<span class="badge b-cancelled">No</span>'}</td>
+              <td><div class="row-actions">
+                <button class="btn btn-sm btn-outline" type="button" data-edit-product="${escapeHtml(p.id)}">Edit</button>
+                <button class="btn btn-sm btn-danger" type="button" data-del-product="${escapeHtml(p.id)}">Delete</button>
+              </div></td>
+            </tr>`;
+          })
+          .join('');
+        productRowsEl.querySelectorAll('[data-edit-product]').forEach((b) => {
+          b.addEventListener('click', () => {
+            openProductForm((b as HTMLElement).getAttribute('data-edit-product') ?? '');
+          });
+        });
+        productRowsEl.querySelectorAll('[data-del-product]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const id = (b as HTMLElement).getAttribute('data-del-product') ?? '';
+            const p = allProducts.find((x) => x.id === id);
+            if (!p || !productMsg) return;
+            if (!window.confirm(`Product delete kar dein?\n${p.name ?? id}`)) return;
+            try {
+              await deleteDoc(doc(db, COLLECTIONS.products, id));
+              productMsg.innerHTML = `<div class="ok">Product delete ho gaya: ${escapeHtml(p.name ?? id)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+              void loadProducts();
+            } catch (err) {
+              productMsg.innerHTML = `<div class="err">Product delete nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
+            }
+          });
+        });
+      }
+
+      async function loadProducts(): Promise<void> {
+        if (!productRowsEl) return;
+        try {
+          const snap = await getDocs(collection(db, COLLECTIONS.products));
+          allProducts = [];
+          snap.forEach((d) => allProducts.push({ id: d.id, ...(d.data() as Omit<ProductDoc, 'id'>) }));
+          productsLoaded = true;
+          renderProducts();
+        } catch (err) {
+          if (productEmptyEl) {
+            productEmptyEl.style.display = 'block';
+            productEmptyEl.innerHTML = `<div class="err">Products load nahi ho sake: ${escapeHtml((err as Error).message)}</div>`;
+          }
+        }
+      }
+
+      function resetProductForm(): void {
+        const form = document.getElementById('productForm') as HTMLFormElement | null;
+        form?.reset();
+        editingProductId = null;
+        productIdTouched = false;
+        if (productIdInput) productIdInput.readOnly = false;
+        const img = document.getElementById('pf-image') as HTMLInputElement | null;
+        if (img) img.value = '/images/cone-product.webp';
+      }
+
+      function openProductForm(id: string | null): void {
+        resetProductForm();
+        if (productFormTitle) productFormTitle.textContent = id ? 'Edit Product' : 'Add Product';
+        if (id) {
+          const p = allProducts.find((x) => x.id === id);
+          if (!p) return;
+          editingProductId = id;
+          const set = (elId: string, value: string): void => {
+            const el = document.getElementById(elId) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+            if (el) el.value = value;
+          };
+          set('pf-id', p.id);
+          set('pf-name', p.name ?? '');
+          set('pf-type', p.type ?? 'Fresh Cones');
+          set('pf-pack', p.pack ?? 'Single');
+          set('pf-price', String(Number(p.price ?? 0)));
+          set(
+            'pf-original',
+            Number(p.originalPrice ?? 0) > Number(p.price ?? 0) ? String(Number(p.originalPrice)) : '',
+          );
+          set('pf-stock', String(Number(p.stock ?? 0)));
+          set('pf-image', p.image ?? '/images/cone-product.webp');
+          set('pf-description', p.description ?? '');
+          const active = document.getElementById('pf-active') as HTMLInputElement | null;
+          if (active) active.checked = p.active !== false;
+          if (productIdInput) productIdInput.readOnly = true;
+        }
+        productFormCard?.style.setProperty('display', 'block');
+        productFormCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function closeProductForm(): void {
+        productFormCard?.style.setProperty('display', 'none');
+        resetProductForm();
+      }
+
+      document.getElementById('pf-name')?.addEventListener('input', () => {
+        if (editingProductId || productIdTouched || !productIdInput) return;
+        productIdInput.value = slugify(fieldVal('pf-name'));
+      });
+      productIdInput?.addEventListener('input', () => {
+        productIdTouched = true;
+      });
+
+      document.getElementById('productForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!productMsg) return;
+        const name = fieldVal('pf-name');
+        if (!name) {
+          productMsg.innerHTML = '<div class="err">Product ka naam zaroori hai.</div>';
+          return;
+        }
+        const type = fieldVal('pf-type') || 'Fresh Cones';
+        const price = Math.max(0, Number(fieldVal('pf-price')) || 0);
+        const originalRaw = fieldVal('pf-original');
+        const originalPrice = originalRaw ? Math.max(price, Number(originalRaw) || price) : price;
+        const existing = editingProductId
+          ? allProducts.find((x) => x.id === editingProductId)
+          : undefined;
+        const id = editingProductId ?? slugify(fieldVal('pf-id') || name);
+        const data = {
+          id,
+          name,
+          pack: fieldVal('pf-pack') || 'Single',
+          price,
+          originalPrice,
+          category: type,
+          type,
+          typeSlug: typeSlugFor(type),
+          stock: Math.max(0, Number(fieldVal('pf-stock')) || 0),
+          image: fieldVal('pf-image') || '/images/cone-product.webp',
+          description: fieldVal('pf-description'),
+          videos: existing?.videos ?? [],
+          active:
+            (document.getElementById('pf-active') as HTMLInputElement | null)?.checked ?? true,
+          createdAt: existing?.createdAt ?? serverTimestamp(),
+        };
+        try {
+          await setDoc(doc(db, COLLECTIONS.products, id), data);
+          productMsg.innerHTML = `<div class="ok">Product save ho gaya: ${escapeHtml(name)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          closeProductForm();
+          void loadProducts();
+        } catch (err) {
+          productMsg.innerHTML = `<div class="err">Product save nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
+        }
+      });
+
+      document.getElementById('addProductBtn')?.addEventListener('click', () => openProductForm(null));
+      document.getElementById('productFormCancel')?.addEventListener('click', closeProductForm);
+      document.getElementById('refreshProductsBtn')?.addEventListener('click', () => {
+        void loadProducts();
+      });
+
+      async function seedProducts(): Promise<void> {
+        if (!productMsg) return;
+        const list = seedData('seed-products');
+        const btn = document.getElementById('seedProductsBtn') as HTMLButtonElement | null;
+        if (btn) btn.disabled = true;
+        try {
+          let n = 0;
+          for (const p of list) {
+            const id = String(p.id ?? '');
+            if (!id) continue;
+            await setDoc(doc(db, COLLECTIONS.products, id), {
+              ...p,
+              active: p.active !== false,
+            });
+            n++;
+          }
+          productMsg.innerHTML = `<div class="ok">${n} products Firestore mein add ho gaye. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          void loadProducts();
+        } catch (err) {
+          productMsg.innerHTML = `<div class="err">Seed nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      document.getElementById('seedProductsBtn')?.addEventListener('click', () => {
+        void seedProducts();
+      });
+
+      // ---------- reviews ----------
+      interface ReviewDoc {
+        id: string;
+        type?: string;
+        typeSlug?: string;
+        name?: string;
+        city?: string;
+        rating?: number;
+        text?: string;
+        sample?: boolean;
+        createdAt?: { toDate?: () => Date };
+      }
+
+      let allReviews: ReviewDoc[] = [];
+      let editingReviewId: string | null = null;
+
+      const reviewRowsEl = document.getElementById('reviewRows');
+      const reviewEmptyEl = document.getElementById('reviewEmpty');
+      const reviewSeedEl = document.getElementById('reviewSeed');
+      const reviewMsg = document.getElementById('reviewMsg');
+      const reviewCountEl = document.getElementById('reviewCount');
+      const reviewFormCard = document.getElementById('reviewFormCard');
+      const reviewFormTitle = document.getElementById('reviewFormTitle');
+
+      function reviewTime(r: ReviewDoc): number {
+        try {
+          const d = r.createdAt?.toDate?.();
+          return d ? d.getTime() : 0;
+        } catch {
+          return 0;
+        }
+      }
+
+      function renderReviews(): void {
+        if (!reviewRowsEl) return;
+        const list = [...allReviews].sort((a, b) => reviewTime(b) - reviewTime(a));
+        if (reviewEmptyEl) {
+          reviewEmptyEl.style.display = list.length === 0 ? 'block' : 'none';
+        }
+        if (reviewSeedEl) {
+          reviewSeedEl.style.display = allReviews.length === 0 ? 'block' : 'none';
+        }
+        if (reviewCountEl) reviewCountEl.textContent = list.length ? `(${list.length})` : '';
+        reviewRowsEl.innerHTML = list
+          .map((r) => {
+            const rating = Math.max(1, Math.min(5, Math.round(Number(r.rating ?? 5))));
+            const text = r.text ?? '';
+            const short = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+            return `<tr>
+              <td><b>${escapeHtml(r.name ?? '')}</b></td>
+              <td>${escapeHtml(r.city ?? '')}</td>
+              <td>${escapeHtml(r.type ?? '')}</td>
+              <td><span class="stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span> <span class="note">${rating}/5</span></td>
+              <td>${escapeHtml(short)}</td>
+              <td>${r.sample ? '<span class="badge b-pending">Yes</span>' : '<span class="note">No</span>'}</td>
+              <td><div class="row-actions">
+                <button class="btn btn-sm btn-outline" type="button" data-edit-review="${escapeHtml(r.id)}">Edit</button>
+                <button class="btn btn-sm btn-danger" type="button" data-del-review="${escapeHtml(r.id)}">Delete</button>
+              </div></td>
+            </tr>`;
+          })
+          .join('');
+        reviewRowsEl.querySelectorAll('[data-edit-review]').forEach((b) => {
+          b.addEventListener('click', () => {
+            openReviewForm((b as HTMLElement).getAttribute('data-edit-review') ?? '');
+          });
+        });
+        reviewRowsEl.querySelectorAll('[data-del-review]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const id = (b as HTMLElement).getAttribute('data-del-review') ?? '';
+            const r = allReviews.find((x) => x.id === id);
+            if (!r || !reviewMsg) return;
+            if (!window.confirm(`Review delete kar dein?\n${r.name ?? id}`)) return;
+            try {
+              await deleteDoc(doc(db, COLLECTIONS.reviews, id));
+              reviewMsg.innerHTML = `<div class="ok">Review delete ho gayi: ${escapeHtml(r.name ?? id)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+              void loadReviews();
+            } catch (err) {
+              reviewMsg.innerHTML = `<div class="err">Review delete nahi ho saki: ${escapeHtml((err as Error).message)}</div>`;
+            }
+          });
+        });
+      }
+
+      async function loadReviews(): Promise<void> {
+        if (!reviewRowsEl) return;
+        try {
+          const snap = await getDocs(collection(db, COLLECTIONS.reviews));
+          allReviews = [];
+          snap.forEach((d) => allReviews.push({ id: d.id, ...(d.data() as Omit<ReviewDoc, 'id'>) }));
+          reviewsLoaded = true;
+          renderReviews();
+        } catch (err) {
+          if (reviewEmptyEl) {
+            reviewEmptyEl.style.display = 'block';
+            reviewEmptyEl.innerHTML = `<div class="err">Reviews load nahi ho sake: ${escapeHtml((err as Error).message)}</div>`;
+          }
+        }
+      }
+
+      function resetReviewForm(): void {
+        const form = document.getElementById('reviewForm') as HTMLFormElement | null;
+        form?.reset();
+        editingReviewId = null;
+      }
+
+      function openReviewForm(id: string | null): void {
+        resetReviewForm();
+        if (reviewFormTitle) reviewFormTitle.textContent = id ? 'Edit Review' : 'Add Review';
+        if (id) {
+          const r = allReviews.find((x) => x.id === id);
+          if (!r) return;
+          editingReviewId = id;
+          const set = (elId: string, value: string): void => {
+            const el = document.getElementById(elId) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+            if (el) el.value = value;
+          };
+          set('rf-name', r.name ?? '');
+          set('rf-city', r.city ?? '');
+          set('rf-type', r.type ?? 'Fresh Cones');
+          set('rf-rating', String(Math.max(1, Math.min(5, Math.round(Number(r.rating ?? 5))))));
+          set('rf-text', r.text ?? '');
+        }
+        reviewFormCard?.style.setProperty('display', 'block');
+        reviewFormCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function closeReviewForm(): void {
+        reviewFormCard?.style.setProperty('display', 'none');
+        resetReviewForm();
+      }
+
+      document.getElementById('reviewForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!reviewMsg) return;
+        const name = fieldVal('rf-name');
+        const text = fieldVal('rf-text');
+        if (!name || !text) {
+          reviewMsg.innerHTML = '<div class="err">Review ke liye naam aur review likhna zaroori hai.</div>';
+          return;
+        }
+        const type = fieldVal('rf-type') || 'Fresh Cones';
+        const rating = Math.max(1, Math.min(5, Number(fieldVal('rf-rating')) || 5));
+        try {
+          if (editingReviewId) {
+            await updateDoc(doc(db, COLLECTIONS.reviews, editingReviewId), {
+              name,
+              city: fieldVal('rf-city'),
+              type,
+              typeSlug: typeSlugFor(type),
+              rating,
+              text,
+            });
+          } else {
+            await addDoc(collection(db, COLLECTIONS.reviews), {
+              name,
+              city: fieldVal('rf-city'),
+              type,
+              typeSlug: typeSlugFor(type),
+              rating,
+              text,
+              sample: false,
+              createdAt: serverTimestamp(),
+            });
+          }
+          reviewMsg.innerHTML = `<div class="ok">Review save ho gayi: ${escapeHtml(name)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          closeReviewForm();
+          void loadReviews();
+        } catch (err) {
+          reviewMsg.innerHTML = `<div class="err">Review save nahi ho saki: ${escapeHtml((err as Error).message)}</div>`;
+        }
+      });
+
+      document.getElementById('addReviewBtn')?.addEventListener('click', () => openReviewForm(null));
+      document.getElementById('reviewFormCancel')?.addEventListener('click', closeReviewForm);
+      document.getElementById('refreshReviewsBtn')?.addEventListener('click', () => {
+        void loadReviews();
+      });
+
+      async function seedReviews(): Promise<void> {
+        if (!reviewMsg) return;
+        const list = seedData('seed-reviews');
+        const btn = document.getElementById('seedReviewsBtn') as HTMLButtonElement | null;
+        if (btn) btn.disabled = true;
+        try {
+          let n = 0;
+          for (const r of list) {
+            const id = String(r.id ?? '');
+            const data = { ...r, sample: true };
+            if (id) {
+              await setDoc(doc(db, COLLECTIONS.reviews, id), data);
+            } else {
+              await addDoc(collection(db, COLLECTIONS.reviews), data);
+            }
+            n++;
+          }
+          reviewMsg.innerHTML = `<div class="ok">${n} reviews Firestore mein add ho gayin. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          void loadReviews();
+        } catch (err) {
+          reviewMsg.innerHTML = `<div class="err">Seed nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      document.getElementById('seedReviewsBtn')?.addEventListener('click', () => {
+        void seedReviews();
+      });
     </script>
   </body>
 </html>
