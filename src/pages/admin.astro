@@ -5,6 +5,11 @@
 // and excluded from the sitemap, robots.txt and the HTML sitemap page.
 import productsConfig from '@theme/config/products.json';
 import reviewsConfig from '@theme/config/reviews.json';
+import siteConfig from '@theme/config/site.json';
+
+// Auto-deploy Worker ka URL (khaali = auto-deploy band, manual deploy).
+const redeployWorkerUrl = siteConfig.redeployWorkerUrl ?? '';
+const siteConfigJson = JSON.stringify({ redeployWorkerUrl });
 
 // Seed data hamesha local JSON config se aata hai (products.json /
 // reviews.json), Firestore se nahi — taake "Seed karein" aur "Naya catalogue
@@ -475,8 +480,9 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
               <div>
                 <h1>Products <span id="productCount"></span></h1>
                 <p class="note">
-                  Products, rates, discounts aur stock yahan se badlein. Site par tab dikhega jab
-                  dobara deploy hoga.
+                  Products, rates, discounts aur stock yahan se badlein. {redeployWorkerUrl
+                    ? 'Save karte hi site khud update ho jati hai.'
+                    : 'Site par tab dikhega jab dobara deploy hoga.'}
                 </p>
               </div>
               <div class="topbar-actions">
@@ -668,6 +674,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
     <!-- Seed data (JSON) for the admin panel -->
     <script type="application/json" id="seed-products" set:html={seedProductsJson}></script>
     <script type="application/json" id="seed-reviews" set:html={seedReviewsJson}></script>
+    <script type="application/json" id="site-config" set:html={siteConfigJson}></script>
 
     <script>
       import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
@@ -690,6 +697,44 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
       // site par tab dikhega jab dobara deploy hoga.
       const PUBLISH_NOTE =
         "Site par dikhane ke liye dobara deploy karna hoga — Cloudflare dashboard se Retry deployment karein, ya mujhe 'publish kar do' kah dein.";
+
+      // Auto-deploy: admin save ke baad redeploy Worker ko POST karein, jo
+      // GitHub par khaali commit karke Workers Builds se dobara deploy
+      // karwata hai. URL khaali ho to kuch nahi hota (purana manual note
+      // rehta hai). Save kabhi is ki wajah se fail nahi hota.
+      const REDEPLOY_URL: string =
+        (JSON.parse(document.getElementById('site-config')?.textContent || '{}') as {
+          redeployWorkerUrl?: string;
+        }).redeployWorkerUrl || '';
+
+      async function triggerAutoDeploy(): Promise<'triggered' | 'cooldown' | 'failed'> {
+        if (!REDEPLOY_URL) return 'failed';
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 15000);
+          const res = await fetch(REDEPLOY_URL, { method: 'POST', signal: controller.signal });
+          clearTimeout(timer);
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            deployed?: boolean;
+            reason?: string;
+          };
+          if (res.ok && data.ok && data.deployed) return 'triggered';
+          if (res.ok && data.ok && data.reason === 'cooldown') return 'cooldown';
+          return 'failed';
+        } catch {
+          return 'failed';
+        }
+      }
+
+      async function deployNote(): Promise<string> {
+        if (!REDEPLOY_URL) return PUBLISH_NOTE;
+        const res = await triggerAutoDeploy();
+        if (res === 'triggered') return 'Site khud update ho rahi hai — 1-2 minute mein dikhega.';
+        if (res === 'cooldown')
+          return 'Site update ho rahi hai (deploy pehle se chal raha hai) — thori der mein check karein.';
+        return PUBLISH_NOTE;
+      }
 
       const loginBox = document.getElementById('loginBox');
       const panel = document.getElementById('panel');
@@ -1139,7 +1184,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
             if (!window.confirm(`Product delete kar dein?\n${p.name ?? id}`)) return;
             try {
               await deleteDoc(doc(db, COLLECTIONS.products, id));
-              productMsg.innerHTML = `<div class="ok">Product delete ho gaya: ${escapeHtml(p.name ?? id)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+              productMsg.innerHTML = `<div class="ok">Product delete ho gaya: ${escapeHtml(p.name ?? id)}. ${escapeHtml(await deployNote())}</div>`;
               void loadProducts();
             } catch (err) {
               productMsg.innerHTML = `<div class="err">Product delete nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
@@ -1401,7 +1446,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
         };
         try {
           await setDoc(doc(db, COLLECTIONS.products, id), data);
-          productMsg.innerHTML = `<div class="ok">Product save ho gaya: ${escapeHtml(name)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          productMsg.innerHTML = `<div class="ok">Product save ho gaya: ${escapeHtml(name)}. ${escapeHtml(await deployNote())}</div>`;
           closeProductForm();
           void loadProducts();
         } catch (err) {
@@ -1431,7 +1476,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
             });
             n++;
           }
-          productMsg.innerHTML = `<div class="ok">${n} products Firestore mein add ho gaye. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          productMsg.innerHTML = `<div class="ok">${n} products Firestore mein add ho gaye. ${escapeHtml(await deployNote())}</div>`;
           void loadProducts();
         } catch (err) {
           productMsg.innerHTML = `<div class="err">Seed nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
@@ -1462,7 +1507,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
             await deleteDoc(doc(db, COLLECTIONS.products, d.id));
           }
           await seedProducts();
-          productMsg.innerHTML = `<div class="ok">Naya catalogue lag gaya (${list.length} products). ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          productMsg.innerHTML = `<div class="ok">Naya catalogue lag gaya (${list.length} products). ${escapeHtml(await deployNote())}</div>`;
         } catch (err) {
           productMsg.innerHTML = `<div class="err">Catalogue replace nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
         } finally {
@@ -1549,7 +1594,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
             if (!window.confirm(`Review delete kar dein?\n${r.name ?? id}`)) return;
             try {
               await deleteDoc(doc(db, COLLECTIONS.reviews, id));
-              reviewMsg.innerHTML = `<div class="ok">Review delete ho gayi: ${escapeHtml(r.name ?? id)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+              reviewMsg.innerHTML = `<div class="ok">Review delete ho gayi: ${escapeHtml(r.name ?? id)}. ${escapeHtml(await deployNote())}</div>`;
               void loadReviews();
             } catch (err) {
               reviewMsg.innerHTML = `<div class="err">Review delete nahi ho saki: ${escapeHtml((err as Error).message)}</div>`;
@@ -1639,7 +1684,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
               createdAt: serverTimestamp(),
             });
           }
-          reviewMsg.innerHTML = `<div class="ok">Review save ho gayi: ${escapeHtml(name)}. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          reviewMsg.innerHTML = `<div class="ok">Review save ho gayi: ${escapeHtml(name)}. ${escapeHtml(await deployNote())}</div>`;
           closeReviewForm();
           void loadReviews();
         } catch (err) {
@@ -1670,7 +1715,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
             }
             n++;
           }
-          reviewMsg.innerHTML = `<div class="ok">${n} reviews Firestore mein add ho gayin. ${escapeHtml(PUBLISH_NOTE)}</div>`;
+          reviewMsg.innerHTML = `<div class="ok">${n} reviews Firestore mein add ho gayin. ${escapeHtml(await deployNote())}</div>`;
           void loadReviews();
         } catch (err) {
           reviewMsg.innerHTML = `<div class="err">Seed nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
