@@ -112,25 +112,25 @@ const payment = siteConfig.payment;
         <div class="mt-3 grid gap-4 sm:grid-cols-2">
           <div>
             <label for="co-first-name" class="mb-1 block text-[14.5px] font-semibold">
-              {t(locale, 'checkout.firstName')} {t(locale, 'checkout.optional')}
+              {t(locale, 'checkout.firstName')} *
             </label>
             <input
               id="co-first-name"
               name="firstName"
               type="text"
+              required
               autocomplete="given-name"
               class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
             />
           </div>
           <div>
             <label for="co-last-name" class="mb-1 block text-[14.5px] font-semibold">
-              {t(locale, 'checkout.lastName')} *
+              {t(locale, 'checkout.lastName')} {t(locale, 'checkout.optional')}
             </label>
             <input
               id="co-last-name"
               name="lastName"
               type="text"
-              required
               autocomplete="family-name"
               class="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-maroon"
             />
