@@ -34,7 +34,7 @@ const types = productTypes();
 <section class="bleed bg-gradient-to-br from-maroon via-maroon-2 to-maroon-3 py-14 text-white md:py-16">
   <div class="mx-auto grid max-w-[1080px] items-center gap-10 px-5 md:grid-cols-[1.1fr_0.9fr]">
     <div>
-      <h1 class="text-[34px] text-white md:text-[46px]">
+      <h1 class="text-[38px] leading-[1.08] text-white md:text-[52px]">
         {t(locale, 'home.heroTitle')}{' '}
         <em class="not-italic text-gold-2">{t(locale, 'home.heroTitleHighlight')}</em>{' '}
         in Pakistan
@@ -66,14 +66,17 @@ const types = productTypes();
         }
       </div>
     </div>
-    <div>
+    <div class="relative">
       <img
-        src="/images/cone-product.webp"
+        src="/images/hero-cones.webp"
         alt={siteConfig.ogImageAlt}
-        width="1152"
-        height="2048"
-        class="block w-full rounded-[20px] shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
+        width="1280"
+        height="1920"
+        class="block w-full rounded-[24px] shadow-[0_18px_40px_rgba(0,0,0,0.35)] ring-4 ring-gold/50"
       />
+      <span class="absolute bottom-4 left-4 rounded-full bg-gold-2 px-4 py-2 text-sm font-bold text-ink shadow-lg">
+        {t(locale, 'home.heroBadge')}
+      </span>
     </div>
   </div>
 </section>
