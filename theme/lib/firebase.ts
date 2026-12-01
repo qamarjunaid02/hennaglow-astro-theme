@@ -18,6 +18,7 @@ export const firebaseConfig = {
 export const COLLECTIONS = {
   products: 'products',
   orders: 'orders',
+  reviews: 'reviews',
 } as const;
 
 // Order statuses (same values as the v2 admin panel)
