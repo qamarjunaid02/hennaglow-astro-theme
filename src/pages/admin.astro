@@ -1211,8 +1211,9 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
       // Picture ko web-friendly size mein resize karein (max 800px) aur
       // data URL banayein — photo Firestore mein product ke saath save
       // hoti hai, is liye koi alag storage ya paid plan nahi chahiye.
-      // Data URL 700 KB se zyada ho to mana kar dein (Firestore ki
-      // document limit 1 MB hai).
+      // Data URL 950 KB se zyada ho to mana kar dein (Firestore ki
+      // document limit 1 MB hai — 2 MB ka data URL aik document mein
+      // save hi nahi ho sakta).
       function resizeImage(file: File, maxSide: number): Promise<Blob> {
         return new Promise((resolve, reject) => {
           const img = new Image();
@@ -1231,13 +1232,15 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
               return;
             }
             ctx.drawImage(img, 0, 0, w, h);
-            const isPng = file.type === 'image/png';
+            // Hamesha JPEG mein save karein — PNG photo (jaise phone ka
+            // screenshot) bhi JPEG mein bohat chhoti ho jati hai, is
+            // liye had takreeban kabhi nahi lagegi.
             canvas.toBlob(
               (blob) => {
                 if (blob) resolve(blob);
                 else reject(new Error('Picture resize nahi ho saki'));
               },
-              isPng ? 'image/png' : 'image/jpeg',
+              'image/jpeg',
               0.85,
             );
           };
@@ -1261,7 +1264,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
       async function productImageDataUrl(file: File): Promise<string> {
         const resized = await resizeImage(file, 800);
         const dataUrl = await blobToDataUrl(resized);
-        if (dataUrl.length > 700 * 1024) {
+        if (dataUrl.length > 950 * 1024) {
           throw new Error('Photo bohat bari hai — koi chhoti ya halki photo chunein');
         }
         return dataUrl;
