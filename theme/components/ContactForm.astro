@@ -73,12 +73,16 @@ const form = ta<Record<string, string>>(locale, 'contact.form') ?? {};
       {form.submit}
     </button>
   </form>
-  <p class="mt-4 text-center text-[13.5px] text-muted">
-    {form.directEmail}{' '}
-    <a class="text-maroon" href={`mailto:${siteConfig.contactEmail}`}>
-      {siteConfig.contactEmail}
-    </a>
-  </p>
+  {
+    siteConfig.contactEmail && (
+      <p class="mt-4 text-center text-[13.5px] text-muted">
+        {form.directEmail}{' '}
+        <a class="text-maroon" href={`mailto:${siteConfig.contactEmail}`}>
+          {siteConfig.contactEmail}
+        </a>
+      </p>
+    )
+  }
 </div>
 
 <script

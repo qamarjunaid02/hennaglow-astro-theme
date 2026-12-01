@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Brand script font — "Great Vibes", the same flowing script style as the
+   "Mahrosh" lettering in the logo. Self-hosted (latin subset) so the site
+   needs no external font request. */
+@font-face {
+  font-family: "Great Vibes";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/great-vibes.woff2") format("woff2");
+}
+
 /* Mahrosh design tokens — green + gold on pale yellow, from the Mahrosh logo:
    deep green brush, gold script, bright yellow background. Georgia serif
    headings, pill buttons, 18px-radius cards with a pale border, dark footer. */
@@ -16,6 +27,7 @@
   --color-line: #e6e0b8;
   --color-whatsapp: #25d366;
   --font-serif: Georgia, "Times New Roman", serif;
+  --font-script: "Great Vibes", "Segoe Script", cursive;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   /* Custom breakpoint: 2xl = 1440px (baseline spec). */
   --breakpoint-2xl: 90rem;

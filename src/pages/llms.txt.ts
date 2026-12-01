@@ -9,7 +9,7 @@ export const GET: APIRoute = () => {
     `> ${siteConfig.description}`,
     '',
     `- Site: ${siteUrl}/`,
-    `- Contact: ${siteConfig.contactEmail} / WhatsApp ${siteConfig.phone}`,
+    `- Contact: ${siteConfig.contactEmail ? `${siteConfig.contactEmail} / ` : ''}WhatsApp ${siteConfig.phone}`,
     `- Sitemap: ${siteUrl}/sitemap-index.xml`,
     `- Human sitemap: ${siteUrl}/sitemap/`,
     '',

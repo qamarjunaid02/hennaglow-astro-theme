@@ -22,6 +22,14 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <style is:global>
+      /* Brand script font — same as the shop (Great Vibes, self-hosted). */
+      @font-face {
+        font-family: "Great Vibes";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("/fonts/great-vibes.woff2") format("woff2");
+      }
       :root {
         --maroon: #0b5d2e;
         --maroon2: #0e7a3a;
@@ -75,7 +83,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         padding: 30px 28px;
         box-shadow: 0 8px 30px rgba(11, 93, 46, 0.08);
       }
-      .login-brand { text-align: center; font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: var(--maroon); }
+      .login-brand { text-align: center; font-family: "Great Vibes", cursive; font-size: 34px; font-weight: 400; color: var(--maroon); }
       .login-logo { display: block; width: 88px; height: 88px; margin: 0 auto 10px; border-radius: 9999px; }
       .login-box h1 { text-align: center; margin: 10px 0 4px; font-size: 22px; }
       .login-box p { text-align: center; color: var(--muted); font-size: 14.5px; margin-bottom: 20px; }
@@ -123,7 +131,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         top: 0;
         height: 100vh;
       }
-      .side-brand { display: flex; align-items: center; gap: 10px; font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: #fff; text-decoration: none; line-height: 1.2; }
+      .side-brand { display: flex; align-items: center; gap: 10px; font-family: "Great Vibes", cursive; font-size: 28px; font-weight: 400; color: #f2c200; text-decoration: none; line-height: 1.2; }
       .side-logo { width: 38px; height: 38px; border-radius: 9999px; flex: none; }
       .side-brand small { display: block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #d8e8c8; margin-top: 2px; }
       .side-nav { display: flex; flex-direction: column; gap: 6px; }
