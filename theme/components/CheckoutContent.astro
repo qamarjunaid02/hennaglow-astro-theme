@@ -288,7 +288,7 @@ const payment = siteConfig.payment;
   const CART_KEY = 'hennaglow-cart';
   const EXPIRY_KEY = 'hennaglow-cart-expiry';
 
-  function readShopData(): { products: Array<{ id: string; name: string; price: number; originalPrice: number; image: string }>; deliveryFee: number } | null {
+  function readShopData(): { products: Array<{ id: string; name: string; price: number; originalPrice: number; image: string; pack: string }>; deliveryFee: number } | null {
     const el = document.getElementById('hennaglow-shop-data');
     if (!el || !el.textContent) return null;
     try {
@@ -298,18 +298,36 @@ const payment = siteConfig.payment;
     }
   }
 
+  // Cones per pack: "Pack of 3" -> 3, "Pack of 5" -> 5, "Single" -> 1.
+  // The 10-cone order limit counts CONES, not packs — 10 x Pack of 5 is
+  // 50 cones, not 10.
+  function packCones(pack: string): number {
+    const m = pack.match(/(\d+)/);
+    return m ? Math.max(1, Number.parseInt(m[1], 10)) : 1;
+  }
+
   function readCart(): Record<string, number> {
     try {
       const parsed = JSON.parse(localStorage.getItem(CART_KEY) ?? '{}');
       if (typeof parsed !== 'object' || parsed === null) return {};
+      const data = readShopData();
       const cart: Record<string, number> = {};
-      let total = 0;
+      let cones = 0;
       for (const [id, qty] of Object.entries(parsed)) {
-        // Total order limit: at most 10 cones across ALL products.
-        const n = Math.max(0, Math.min(10 - total, Math.floor(Number(qty) || 0)));
+        const units = Math.floor(Number(qty) || 0);
+        if (units <= 0) continue;
+        const product = data?.products.find((p) => p.id === id);
+        // A line for a product that is no longer sold can never be ordered —
+        // drop it so it stops eating the 10-cone allowance. When there is no
+        // shop data on the page at all, keep the line (1 cone per unit) so
+        // nothing is lost.
+        if (data && !product) continue;
+        const perUnit = product ? packCones(product.pack) : 1;
+        const allowedUnits = Math.max(0, Math.floor((10 - cones) / perUnit));
+        const n = Math.min(units, allowedUnits);
         if (n > 0) {
           cart[id] = n;
-          total += n;
+          cones += n * perUnit;
         }
       }
       return cart;

@@ -17,6 +17,10 @@ export interface Props {
 }
 const { locale, product } = Astro.props;
 const pct = discountPct(product);
+// Stepper max in PACKS: the 10-cone order limit counts cones, so a Pack of 5
+// allows at most 2 packs and a Pack of 3 at most 3.
+const packCones = Number.parseInt(product.pack.match(/(\d+)/)?.[1] ?? '1', 10) || 1;
+const maxQty = Math.max(1, Math.floor(10 / packCones));
 const typeReviews = reviewsByType(product.typeSlug);
 const related = productsByType(product.typeSlug).filter((p) => p.id !== product.id);
 
@@ -93,7 +97,7 @@ function stars(rating: number): string {
             type="number"
             value="1"
             min="1"
-            max="10"
+            max={maxQty}
             inputmode="numeric"
             class="w-12 border-0 text-center text-[15px] font-bold outline-none"
             aria-label={t(locale, 'product.qty')}
@@ -148,12 +152,14 @@ function stars(rating: number): string {
   });
   document.getElementById('qty-inc')?.addEventListener('click', () => {
     if (!qtyInput) return;
-    qtyInput.value = String(Math.min(10, (Number.parseInt(qtyInput.value, 10) || 1) + 1));
+    const max = Number.parseInt(qtyInput.max, 10) || 10;
+    qtyInput.value = String(Math.min(max, (Number.parseInt(qtyInput.value, 10) || 1) + 1));
   });
   qtyInput?.addEventListener('change', () => {
     if (!qtyInput) return;
+    const max = Number.parseInt(qtyInput.max, 10) || 10;
     qtyInput.value = String(
-      Math.min(10, Math.max(1, Number.parseInt(qtyInput.value, 10) || 1)),
+      Math.min(max, Math.max(1, Number.parseInt(qtyInput.value, 10) || 1)),
     );
   });
 

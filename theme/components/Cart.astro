@@ -127,6 +127,7 @@ const { locale } = Astro.props;
     originalPrice: number;
     image: string;
     type: string;
+    pack: string;
   }
   interface ShopData {
     products: ShopProduct[];
@@ -146,21 +147,47 @@ const { locale } = Astro.props;
     }
   }
 
+  // Cones per pack: "Pack of 3" -> 3, "Pack of 5" -> 5, "Single" -> 1.
+  // The 10-cone order limit counts CONES, not packs — 10 x Pack of 5 is
+  // 50 cones, not 10.
+  function packCones(pack: string): number {
+    const m = pack.match(/(\d+)/);
+    return m ? Math.max(1, Number.parseInt(m[1], 10)) : 1;
+  }
+
+  function conesCount(cart: Record<string, number>, products?: ShopProduct[]): number {
+    let cones = 0;
+    for (const [id, qty] of Object.entries(cart)) {
+      const product = products?.find((p) => p.id === id);
+      cones += qty * (product ? packCones(product.pack) : 1);
+    }
+    return cones;
+  }
+
   function readCart(): Record<string, number> {
     try {
       const raw = localStorage.getItem(CART_KEY);
       if (!raw) return {};
       const parsed = JSON.parse(raw) as Record<string, number>;
       if (typeof parsed !== 'object' || parsed === null) return {};
+      const data = readShopData();
       const cart: Record<string, number> = {};
-      let total = 0;
+      let cones = 0;
       for (const [id, qty] of Object.entries(parsed)) {
-        // Total order limit: at most 10 cones across ALL products, not
-        // 10 per product — later lines are trimmed to what is left.
-        const n = Math.max(0, Math.min(10 - total, Math.floor(Number(qty) || 0)));
+        const units = Math.floor(Number(qty) || 0);
+        if (units <= 0) continue;
+        const product = data?.products.find((p) => p.id === id);
+        // A line for a product that is no longer sold can never be ordered —
+        // drop it so it stops eating the 10-cone allowance. When there is no
+        // shop data on the page at all, keep the line (1 cone per unit) so
+        // nothing is lost.
+        if (data && !product) continue;
+        const perUnit = product ? packCones(product.pack) : 1;
+        const allowedUnits = Math.max(0, Math.floor((10 - cones) / perUnit));
+        const n = Math.min(units, allowedUnits);
         if (n > 0) {
           cart[id] = n;
-          total += n;
+          cones += n * perUnit;
         }
       }
       return cart;
@@ -322,20 +349,21 @@ const { locale } = Astro.props;
 
   function addToCart(id: string, qty: number): void {
     const cart = readCart();
+    const data = readShopData();
+    const product = data?.products.find((p) => p.id === id);
+    const perUnit = product ? packCones(product.pack) : 1;
     const prevQty = cart[id] ?? 0;
-    // Total order limit: at most 10 cones across ALL products.
-    const totalOther = cartCount(cart) - prevQty;
-    const allowed = 10 - totalOther;
+    // Total order limit: at most 10 CONES across ALL products.
+    const conesOther = conesCount(cart, data?.products) - prevQty * perUnit;
+    const allowedUnits = Math.max(0, Math.floor((10 - conesOther) / perUnit));
     const attempted = prevQty + qty;
-    cart[id] = Math.max(0, Math.min(allowed, attempted));
+    cart[id] = Math.max(0, Math.min(allowedUnits, attempted));
     if (cart[id] === 0) delete cart[id];
     saveCart(cart);
     renderCart();
     openCart();
-    if (attempted > allowed) {
-      const data = readShopData();
-      const product = data?.products.find((p) => p.id === id);
-      if (product) showBulkPopup(product, attempted, totalOther + attempted);
+    if (attempted > allowedUnits) {
+      if (product) showBulkPopup(product, attempted, conesOther + attempted * perUnit);
     }
   }
 
@@ -376,14 +404,15 @@ const { locale } = Astro.props;
     const inc = target.closest<HTMLElement>('[data-cart-inc]');
     if (inc) {
       const cart = readCart();
+      const data = readShopData();
       const id = inc.dataset.cartInc ?? '';
+      const product = data?.products.find((p) => p.id === id);
+      const perUnit = product ? packCones(product.pack) : 1;
       const prevQty = cart[id] ?? 0;
       const attempted = prevQty + 1;
-      const total = cartCount(cart);
-      if (total + 1 > 10) {
-        const data = readShopData();
-        const product = data?.products.find((p) => p.id === id);
-        if (product) showBulkPopup(product, attempted, total + 1);
+      const cones = conesCount(cart, data?.products);
+      if (cones + perUnit > 10) {
+        if (product) showBulkPopup(product, attempted, cones + perUnit);
         return;
       }
       cart[id] = attempted;
