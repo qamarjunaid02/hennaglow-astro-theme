@@ -43,6 +43,30 @@ const payment = siteConfig.payment;
       <p class="mt-2">{t(locale, 'checkout.sendScreenshot', { phone: siteConfig.phone })}</p>
       <p class="mt-2 text-[13.5px] text-muted">{t(locale, 'checkout.deliveryNote')}</p>
     </div>
+    <!-- Screenshot upload (optional). Shown only once a Worker URL is set in
+         site.json — until R2 + Worker exist, the box stays hidden and the
+         WhatsApp button below remains the only route. -->
+    <div
+      id="screenshot-upload"
+      class="mx-auto mt-6 hidden max-w-[560px] rounded-xl border border-line bg-white p-4 text-left text-[15px]"
+      data-worker-url={siteConfig.uploadWorkerUrl ?? ''}
+      data-uploading={t(locale, 'checkout.uploading')}
+      data-uploaded={t(locale, 'checkout.uploaded')}
+      data-upload-error={t(locale, 'checkout.uploadError')}
+      data-upload-too-large={t(locale, 'checkout.uploadTooLarge')}
+      data-upload-wrong-type={t(locale, 'checkout.uploadWrongType')}
+    >
+      <p class="font-semibold">{t(locale, 'checkout.uploadTitle')}</p>
+      <p class="mt-1 text-[13.5px] text-muted">{t(locale, 'checkout.uploadHint')}</p>
+      <label
+        for="screenshot-file"
+        class="mt-3 inline-block cursor-pointer rounded-full border border-maroon px-5 py-2.5 font-semibold text-maroon"
+      >
+        {t(locale, 'checkout.uploadChoose')}
+      </label>
+      <input id="screenshot-file" type="file" accept="image/jpeg,image/png" class="hidden" />
+      <p id="screenshot-status" class="mt-3 text-[14px] font-semibold" role="status"></p>
+    </div>
     <a
       id="confirmation-whatsapp"
       href={siteConfig.whatsapp}
@@ -305,6 +329,7 @@ const payment = siteConfig.payment;
   const ids = Object.keys(cart).filter((id) => cart[id] > 0);
 
   let subtotal = 0;
+  let currentOrderId = '';
   if (data && itemsEl) {
     itemsEl.innerHTML = ids
       .map((id) => {
@@ -361,6 +386,7 @@ const payment = siteConfig.payment;
     const bytes = new Uint8Array(6);
     crypto.getRandomValues(bytes);
     const orderId = `HG-${Array.from(bytes, (b) => chars[b % chars.length]).join('')}`;
+    currentOrderId = orderId;
 
     const totalText = totalEl?.textContent ?? formatRs(total);
     const orderIdEl = document.getElementById('confirmation-order-id');
@@ -383,6 +409,51 @@ const payment = siteConfig.payment;
 
     mainEl?.classList.add('hidden');
     confirmEl?.classList.remove('hidden');
+    const uploadBox = document.getElementById('screenshot-upload');
+    if (uploadBox && (uploadBox.dataset.workerUrl ?? '').trim() !== '') {
+      uploadBox.classList.remove('hidden');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // Optional screenshot upload: file -> presigned R2 URL -> PUT straight to R2.
+  // R2 keys never touch the browser; the Worker only signs the URL.
+  const uploadBox = document.getElementById('screenshot-upload');
+  const fileInput = document.getElementById('screenshot-file') as HTMLInputElement | null;
+  const statusEl = document.getElementById('screenshot-status');
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file || !uploadBox || !statusEl) return;
+    const workerUrl = (uploadBox.dataset.workerUrl ?? '').replace(/\/$/, '');
+    const setStatus = (text: string) => {
+      statusEl.textContent = text;
+    };
+    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      setStatus(uploadBox.dataset.uploadWrongType ?? 'Please choose a JPG or PNG image.');
+      fileInput.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setStatus(uploadBox.dataset.uploadTooLarge ?? 'File is too large — max 5 MB.');
+      fileInput.value = '';
+      return;
+    }
+    setStatus(uploadBox.dataset.uploading ?? 'Uploading…');
+    try {
+      const res = await fetch(`${workerUrl}/upload-url`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contentType: file.type, size: file.size, orderId: currentOrderId }),
+      });
+      if (!res.ok) throw new Error('upload-url failed');
+      const { uploadUrl } = (await res.json()) as { uploadUrl?: string };
+      if (!uploadUrl) throw new Error('no upload URL');
+      const put = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      if (!put.ok) throw new Error('PUT failed');
+      setStatus(uploadBox.dataset.uploaded ?? 'Screenshot received.');
+    } catch {
+      setStatus(uploadBox.dataset.uploadError ?? 'Upload failed. Please try again or send it on WhatsApp.');
+    }
+    fileInput.value = '';
   });
 </script>

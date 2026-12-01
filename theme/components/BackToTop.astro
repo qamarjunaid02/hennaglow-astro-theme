@@ -1,0 +1,40 @@
+---
+import type { Locale } from '@theme/i18n';
+import { t } from '@theme/i18n';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<button
+  type="button"
+  id="back-to-top"
+  class="fixed bottom-5 right-5 z-40 hidden h-11 w-11 items-center justify-center rounded-full bg-maroon text-white shadow-lg transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-gold"
+  aria-label={t(locale, 'backToTop')}
+  title={t(locale, 'backToTop')}
+>
+  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <line x1="12" y1="19" x2="12" y2="5"></line>
+    <polyline points="5 12 12 5 19 12"></polyline>
+  </svg>
+</button>
+
+<script>
+  const button = document.getElementById('back-to-top');
+
+  function toggle(): void {
+    if (!button) return;
+    const show = window.scrollY > 400;
+    button.classList.toggle('hidden', !show);
+    button.classList.toggle('flex', show);
+  }
+
+  window.addEventListener('scroll', toggle, { passive: true });
+  toggle();
+
+  button?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>

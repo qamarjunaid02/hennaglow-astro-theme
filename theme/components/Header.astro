@@ -66,6 +66,9 @@ const nav = navigationConfig.header;
       >
         {t(locale, 'nav.orderWhatsApp')}
       </a>
+      <div class="hidden md:block">
+        <LanguageSwitcher locale={locale} currentPath={currentPath} />
+      </div>
       <button
         id="mobile-menu-button"
         type="button"
