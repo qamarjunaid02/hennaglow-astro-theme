@@ -182,7 +182,11 @@
     "reserved": "Cart reserved for {time}",
     "addToCart": "Add to Cart",
     "added": "Added ✓",
-    "viewDetails": "View details"
+    "viewDetails": "View details",
+    "bulkTitle": "Ordering in bulk?",
+    "bulkText": "For more than 10 pieces of one product, please order on WhatsApp — we will confirm availability and a bulk price for you.",
+    "bulkWhatsAppMessage": "Hello! I want to place a bulk order for {name} x {qty}.",
+    "bulkClose": "Continue"
   },
   "checkout": {
     "title": "Checkout",

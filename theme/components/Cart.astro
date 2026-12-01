@@ -20,6 +20,7 @@ const { locale } = Astro.props;
   aria-hidden="true"
   data-you-save-template={t(locale, 'cart.youSave', { amount: '{amount}' })}
   data-cart-items-template={t(locale, 'cart.items', { n: '{n}' })}
+  data-bulk-message-template={t(locale, 'cart.bulkWhatsAppMessage', { name: '{name}', qty: '{qty}' })}
 >
   <div class="flex items-center justify-between border-b border-line px-5 py-4">
     <div>
@@ -73,6 +74,46 @@ const { locale } = Astro.props;
     </a>
   </div>
 </aside>
+
+<!-- Bulk order popup: shown when one product's quantity goes above 10 -->
+<div
+  id="bulk-modal"
+  class="fixed inset-0 z-[60] hidden items-center justify-center p-5"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="bulk-modal-title"
+>
+  <div id="bulk-modal-overlay" class="absolute inset-0 bg-black/50"></div>
+  <div class="relative w-full max-w-sm rounded-[18px] bg-white p-6 text-center shadow-2xl">
+    <button
+      type="button"
+      id="bulk-modal-close"
+      class="absolute right-3 top-3 rounded-lg border border-line bg-white px-2.5 py-1 text-lg font-bold text-maroon"
+      aria-label="✕"
+    >
+      ✕
+    </button>
+    <h2 id="bulk-modal-title" class="text-xl">{t(locale, 'cart.bulkTitle')}</h2>
+    <p class="mt-2 text-[15px] text-muted">{t(locale, 'cart.bulkText')}</p>
+    <p id="bulk-modal-product" class="mt-3 text-[15px] font-semibold text-maroon"></p>
+    <a
+      id="bulk-modal-whatsapp"
+      href={siteConfig.whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="mt-5 block w-full rounded-full bg-whatsapp px-5 py-3 text-center font-semibold text-white no-underline"
+    >
+      {t(locale, 'nav.orderWhatsApp')}
+    </a>
+    <button
+      type="button"
+      id="bulk-modal-continue"
+      class="mt-3 w-full rounded-full border border-line bg-white px-5 py-3 font-semibold text-maroon"
+    >
+      {t(locale, 'cart.bulkClose')}
+    </button>
+  </div>
+</div>
 
 <script>
   const CART_KEY = 'hennaglow-cart';
@@ -150,6 +191,12 @@ const { locale } = Astro.props;
   const badge = document.getElementById('cart-count-badge');
   const youSaveTemplate = drawer?.dataset.youSaveTemplate ?? 'You save Rs {amount}';
   const itemsTemplate = drawer?.dataset.cartItemsTemplate ?? 'Cart • {n} items';
+  const bulkModal = document.getElementById('bulk-modal');
+  const bulkProductEl = document.getElementById('bulk-modal-product');
+  const bulkWhatsappEl = document.getElementById('bulk-modal-whatsapp') as HTMLAnchorElement | null;
+  const bulkMessageTemplate =
+    drawer?.dataset.bulkMessageTemplate ??
+    'Hello! I want to place a bulk order for {name} x {qty}.';
 
   function cartCount(cart: Record<string, number>): number {
     return Object.values(cart).reduce((sum, qty) => sum + qty, 0);
@@ -236,17 +283,55 @@ const { locale } = Astro.props;
     document.body.style.overflow = '';
   }
 
+  function showBulkPopup(product: ShopProduct, qty: number): void {
+    if (!bulkModal) return;
+    if (bulkProductEl) bulkProductEl.textContent = `${product.name} × ${qty}`;
+    if (bulkWhatsappEl) {
+      const data = readShopData();
+      const base = (data?.whatsapp ?? 'https://wa.me/923462428142').split('?')[0];
+      const message = bulkMessageTemplate
+        .replace('{name}', product.name)
+        .replace('{qty}', String(qty));
+      bulkWhatsappEl.href = `${base}?text=${encodeURIComponent(message)}`;
+    }
+    bulkModal.classList.remove('hidden');
+    bulkModal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeBulkPopup(): void {
+    if (!bulkModal) return;
+    bulkModal.classList.add('hidden');
+    bulkModal.classList.remove('flex');
+    const drawerOpen = drawer?.getAttribute('aria-hidden') === 'false';
+    document.body.style.overflow = drawerOpen ? 'hidden' : '';
+  }
+
   function addToCart(id: string, qty: number): void {
     const cart = readCart();
-    cart[id] = Math.max(0, (cart[id] ?? 0) + qty);
+    const prevQty = cart[id] ?? 0;
+    cart[id] = Math.max(0, prevQty + qty);
     if (cart[id] === 0) delete cart[id];
     saveCart(cart);
     renderCart();
     openCart();
+    if (cart[id] > 10 && prevQty <= 10) {
+      const data = readShopData();
+      const product = data?.products.find((p) => p.id === id);
+      if (product) showBulkPopup(product, cart[id]);
+    }
   }
 
   document.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
+    if (
+      target.closest('#bulk-modal-close') ||
+      target.closest('#bulk-modal-continue') ||
+      target.closest('#bulk-modal-overlay')
+    ) {
+      closeBulkPopup();
+      return;
+    }
     const addBtn = target.closest<HTMLElement>('[data-add-to-cart]');
     if (addBtn) {
       const id = addBtn.dataset.addToCart ?? '';
@@ -275,9 +360,15 @@ const { locale } = Astro.props;
     if (inc) {
       const cart = readCart();
       const id = inc.dataset.cartInc ?? '';
-      cart[id] = (cart[id] ?? 0) + 1;
+      const prevQty = cart[id] ?? 0;
+      cart[id] = prevQty + 1;
       saveCart(cart);
       renderCart();
+      if (cart[id] > 10 && prevQty <= 10) {
+        const data = readShopData();
+        const product = data?.products.find((p) => p.id === id);
+        if (product) showBulkPopup(product, cart[id]);
+      }
       return;
     }
     const dec = target.closest<HTMLElement>('[data-cart-dec]');
@@ -310,7 +401,12 @@ const { locale } = Astro.props;
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeCart();
+    if (event.key !== 'Escape') return;
+    if (bulkModal && !bulkModal.classList.contains('hidden')) {
+      closeBulkPopup();
+      return;
+    }
+    closeCart();
   });
 
   function tickCountdown(): void {

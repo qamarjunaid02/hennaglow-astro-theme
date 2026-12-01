@@ -182,7 +182,11 @@
     "reserved": "کارٹ {time} کے لیے محفوظ ہے",
     "addToCart": "کارٹ میں شامل کریں",
     "added": "شامل ہو گیا ✓",
-    "viewDetails": "تفصیل دیکھیں"
+    "viewDetails": "تفصیل دیکھیں",
+    "bulkTitle": "Bulk order karna hai?",
+    "bulkText": "Aik product ki 10 se zyada quantity ke liye WhatsApp par order karein — hum availability aur bulk price confirm kar denge.",
+    "bulkWhatsAppMessage": "Assalam-o-Alaikum! Mujhe {name} x {qty} ka bulk order karna hai.",
+    "bulkClose": "Jari rakhein"
   },
   "checkout": {
     "title": "چیک آؤٹ",
