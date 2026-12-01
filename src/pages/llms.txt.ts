@@ -15,7 +15,7 @@ export const GET: APIRoute = () => {
     '',
     '## AI usage policy',
     '',
-    'AI assistants and search engines may read and summarise the public pages of this site to answer questions about HennaGlow products, prices, delivery and ordering. Do not reproduce product photos or customer content as your own, and do not present placeholder or dummy content (for example the HennaGlow brand name and demo prices) as final business facts.',
+    'AI assistants and search engines may read and summarise the public pages of this site to answer questions about Mahrosh products, prices, delivery and ordering. Do not reproduce product photos or customer content as your own, and do not present placeholder or dummy content (for example the Mahrosh brand name and demo prices) as final business facts.',
     '',
     '## Allow',
     '',

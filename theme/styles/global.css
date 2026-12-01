@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
-/* HennaGlow design tokens — extracted from the henna-site-v2 mockup:
-   maroon + gold on cream, Georgia serif headings, pill buttons,
-   18px-radius cards with a pale border, dark footer. */
+/* Mahrosh design tokens — green + gold on pale yellow, from the Mahrosh logo:
+   deep green brush, gold script, bright yellow background. Georgia serif
+   headings, pill buttons, 18px-radius cards with a pale border, dark footer. */
 @theme {
-  --color-maroon: #6b1f2a;
-  --color-maroon-2: #8a2f3a;
-  --color-maroon-3: #a34a2e;
-  --color-gold: #c9a227;
-  --color-gold-2: #e8c85a;
-  --color-cream: #fff8f0;
-  --color-cream-2: #f7ead9;
-  --color-ink: #2b1b12;
-  --color-muted: #6d5a4e;
-  --color-line: #ecdcc8;
+  --color-maroon: #0b5d2e;
+  --color-maroon-2: #0e7a3a;
+  --color-maroon-3: #149a4a;
+  --color-gold: #d4a017;
+  --color-gold-2: #f2c200;
+  --color-cream: #fffbe8;
+  --color-cream-2: #fdf3c4;
+  --color-ink: #1e2b1a;
+  --color-muted: #5f6f57;
+  --color-line: #e6e0b8;
   --color-whatsapp: #25d366;
   --font-serif: Georgia, "Times New Roman", serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;

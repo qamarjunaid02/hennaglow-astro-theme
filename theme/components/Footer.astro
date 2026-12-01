@@ -28,9 +28,17 @@ const footerNav = navigationConfig.footer;
     <div>
       <a
         href={localizeUrl('/', locale)}
-        class="font-serif text-2xl font-bold text-white no-underline"
+        class="flex items-center gap-2.5 no-underline"
+        aria-label={siteConfig.name}
       >
-        Henna<span class="text-gold-2">Glow</span>
+        <img
+          src="/images/mahrosh-logo.png"
+          alt=""
+          width="44"
+          height="44"
+          class="h-11 w-11 rounded-full"
+        />
+        <span class="font-serif text-2xl font-bold text-white">Mahrosh</span>
       </a>
       <p class="mt-3">{t(locale, 'footer.description')}</p>
       <div class="mt-4">

@@ -4,10 +4,10 @@
     "missionText": "To make fresh, reliable henna cones easy to order for everyone in Pakistan — honest prices, advance payment, and delivery you can count on.",
     "missionTitle": "Our Mission",
     "paragraphs": [
-      "HennaGlow makes fresh henna cones for everyday designs, festive occasions and bridal mehndi. Every cone is prepared fresh, with a fine tip for clean lines and neat, pointed leaves.",
+      "Mahrosh makes fresh henna cones for everyday designs, festive occasions and bridal mehndi. Every cone is prepared fresh, with a fine tip for clean lines and neat, pointed leaves.",
       "We keep ordering simple: add cones to your cart, check out, pay in advance on Easypaisa, and send the payment screenshot on WhatsApp with your Order ID. We deliver to your door in 3–5 working days, anywhere in Pakistan."
     ],
-    "title": "About HennaGlow",
+    "title": "About Mahrosh",
     "values": [
       {
         "text": "Cones are made fresh, so the colour and flow stay right.",
@@ -25,7 +25,7 @@
     "valuesTitle": "What We Stand For"
   },
   "blog": {
-    "description": "Henna tips, designs and care guides from HennaGlow.",
+    "description": "Henna tips, designs and care guides from Mahrosh.",
     "empty": "No blog posts yet. Please check back soon.",
     "title": "Henna Blog"
   },
@@ -64,10 +64,10 @@
     "heroTitle": "Premium Fresh",
     "heroTitleHighlight": "Henna Cones",
     "howSubtitle": "Advance payment — your order is complete in 4 easy steps.",
-    "howTitle": "How Does HennaGlow Work?",
+    "howTitle": "How Does Mahrosh Work?",
     "orderSubtitle": "Add cones to your cart, check out, pay in advance — your order is confirmed after we verify your screenshot.",
     "orderTitle": "Order Now",
-    "reviewsSubtitle": "What our customers say about HennaGlow.",
+    "reviewsSubtitle": "What our customers say about Mahrosh.",
     "reviewsTitle": "Customer Reviews",
     "shopSubtitle": "Our most loved cones — prices and stock shown live.",
     "shopTitle": "Most Wanted Collection",
@@ -118,7 +118,7 @@
     "title": "Page Not Found"
   },
   "privacy": {
-    "description": "How HennaGlow handles your information.",
+    "description": "How Mahrosh handles your information.",
     "sections": [
       {
         "heading": "What We Collect",
@@ -141,14 +141,14 @@
   },
   "sitemap": {
     "blogHeading": "Blog Posts",
-    "description": "All pages on HennaGlow.",
+    "description": "All pages on Mahrosh.",
     "localesHeading": "Languages",
     "pagesHeading": "Pages",
     "paginationHeading": "Blog Pages",
     "title": "Sitemap"
   },
   "terms": {
-    "description": "The terms for ordering from HennaGlow.",
+    "description": "The terms for ordering from Mahrosh.",
     "sections": [
       {
         "heading": "Orders & Payment",

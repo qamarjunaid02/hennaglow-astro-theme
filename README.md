@@ -1,7 +1,7 @@
-# HennaGlow — Astro + Tailwind CSS v4 Theme
+# Mahrosh — Astro + Tailwind CSS v4 Theme
 
-Production-ready theme for the HennaGlow henna cone shop (Pakistan), built from
-the `henna-site-v2` visual language: maroon `#6b1f2a` + gold `#c9a227` on cream
+Production-ready theme for the Mahrosh henna cone shop (Pakistan), built from
+the `henna-site-v2` visual language: green `#0b5d2e` + gold `#d4a017` on pale yellow
 `#fff8f0`, Georgia serif headings, pill buttons, 18px-radius cards, dark footer.
 
 This is the **second mockup** of the henna website — a separate Astro theme
@@ -71,7 +71,7 @@ confirmed by sending the Easypaisa screenshot on WhatsApp.
 
 ## Business facts baked in (from the v2 project)
 
-- Brand **HennaGlow** is a dummy name — replace in `theme/config/site.json`.
+- Brand **Mahrosh** is a dummy name — replace in `theme/config/site.json`.
 - **Dummy prices (placeholders — replace with the real list):** 9 products
   in `theme/config/products.json` — Fresh Cones (Single Rs 150/200, Pack of 3
   Rs 400/500, Pack of 5 Rs 600/750), Bridal Cones (Single Rs 250/350, Pack of 3

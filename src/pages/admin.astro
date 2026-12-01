@@ -1,5 +1,5 @@
 ---
-// HennaGlow admin panel — standalone page (no shop header, cart or nav).
+// Mahrosh admin panel — standalone page (no shop header, cart or nav).
 // Login with the Firebase admin account, then manage orders (newest-first,
 // status updates), products and reviews in Firestore. This page is noindex
 // and excluded from the sitemap, robots.txt and the HTML sitemap page.
@@ -17,20 +17,20 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HennaGlow — Admin</title>
-    <meta name="description" content="HennaGlow admin panel — orders manage karein." />
+    <title>Mahrosh — Admin</title>
+    <meta name="description" content="Mahrosh admin panel — orders manage karein." />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <style is:global>
       :root {
-        --maroon: #6b1f2a;
-        --maroon2: #8a2f3a;
-        --gold: #c9a227;
-        --cream: #fff8f0;
-        --cream2: #f7ead9;
-        --ink: #2b1b12;
-        --muted: #6d5a4e;
-        --line: #ecdcc8;
+        --maroon: #0b5d2e;
+        --maroon2: #0e7a3a;
+        --gold: #d4a017;
+        --cream: #fffbe8;
+        --cream2: #fdf3c4;
+        --ink: #1e2b1a;
+        --muted: #5f6f57;
+        --line: #e6e0b8;
       }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
@@ -73,10 +73,10 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         border: 1px solid var(--line);
         border-radius: 18px;
         padding: 30px 28px;
-        box-shadow: 0 8px 30px rgba(107, 31, 42, 0.08);
+        box-shadow: 0 8px 30px rgba(11, 93, 46, 0.08);
       }
       .login-brand { text-align: center; font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: var(--maroon); }
-      .login-brand span { color: var(--gold); }
+      .login-logo { display: block; width: 88px; height: 88px; margin: 0 auto 10px; border-radius: 9999px; }
       .login-box h1 { text-align: center; margin: 10px 0 4px; font-size: 22px; }
       .login-box p { text-align: center; color: var(--muted); font-size: 14.5px; margin-bottom: 20px; }
       .login-box .btn { width: 100%; padding: 12px; }
@@ -123,9 +123,9 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         top: 0;
         height: 100vh;
       }
-      .side-brand { font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: #fff; text-decoration: none; line-height: 1.2; }
-      .side-brand span { color: var(--gold); }
-      .side-brand small { display: block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #e8c9a8; margin-top: 2px; }
+      .side-brand { display: flex; align-items: center; gap: 10px; font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: #fff; text-decoration: none; line-height: 1.2; }
+      .side-logo { width: 38px; height: 38px; border-radius: 9999px; flex: none; }
+      .side-brand small { display: block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #d8e8c8; margin-top: 2px; }
       .side-nav { display: flex; flex-direction: column; gap: 6px; }
       .nav-item {
         display: flex;
@@ -253,7 +253,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         white-space: nowrap;
       }
       .b-pending { background: #fff3cd; color: #7a5b00; }
-      .b-confirmed { background: #f6e3e3; color: var(--maroon); }
+      .b-confirmed { background: #e3f2e6; color: var(--maroon); }
       .b-packed { background: #eef2f7; color: #334155; }
       .b-shipped { background: #e0f2f1; color: #0f766e; }
       .b-delivered { background: #e9f7ef; color: #1d5c33; }
@@ -341,7 +341,8 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
     <!-- LOGIN -->
     <div class="login-screen open" id="loginBox">
       <div class="login-box">
-        <div class="login-brand">Henna<span>Glow</span></div>
+        <img class="login-logo" src="/images/mahrosh-logo.png" alt="Mahrosh Mehndi Cones" width="88" height="88" />
+        <div class="login-brand">Mahrosh</div>
         <h1>Admin Login</h1>
         <p>Sirf pehle se bana hua admin account login kar sakta hai. Yahan koi sign-up nahi hai.</p>
         <div id="loginMsg"></div>
@@ -374,7 +375,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
     <!-- APP SHELL -->
     <div class="shell" id="panel">
       <aside class="sidebar">
-        <a class="side-brand" href="/admin/">Henna<span>Glow</span><small>Admin Panel</small></a>
+        <a class="side-brand" href="/admin/"><img class="side-logo" src="/images/mahrosh-logo.png" alt="" width="38" height="38" /><span>Mahrosh<small>Admin Panel</small></span></a>
         <nav class="side-nav">
           <button type="button" class="nav-item active" data-tab="orders">Orders <span class="nav-count" id="sideOrderCount"></span></button>
           <button type="button" class="nav-item" data-tab="products">Products</button>

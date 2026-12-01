@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import siteConfig from './theme/config/site.json' with { type: 'json' };
 
-// HennaGlow theme — Astro 5 + Tailwind CSS v4.
+// Mahrosh theme — Astro 5 + Tailwind CSS v4.
 // Output is fully static (prerendered, no server code), so there is NO
 // adapter: the Cloudflare adapter emitted a dist/_worker.js directory
 // that Wrangler refuses to upload as a static asset

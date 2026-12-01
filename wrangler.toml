@@ -1,4 +1,4 @@
-# Cloudflare Worker (Static Assets) config for the HennaGlow Astro theme.
+# Cloudflare Worker (Static Assets) config for the Mahrosh Astro theme.
 # The Cloudflare project connected to this repo was created as a Worker
 # service (not a Pages project), and its Deploy command is
 # `npx wrangler deploy`. The dashboard refuses to save an empty deploy

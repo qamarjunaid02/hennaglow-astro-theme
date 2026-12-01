@@ -66,7 +66,7 @@ const organization = {
   description: siteConfig.description,
   logo: {
     '@type': 'ImageObject',
-    url: `${siteUrl}/favicon.svg`,
+    url: `${siteUrl}/favicon.png`,
   },
   sameAs,
 };
@@ -102,7 +102,7 @@ const baseSchema = { '@context': 'https://schema.org', '@graph': graph };
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
     <meta name="googlebot" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     {verification.google && <meta name="google-site-verification" content={verification.google} />}
     {verification.bing && <meta name="msvalidate.01" content={verification.bing} />}
     {verification.yandex && <meta name="yandex-verification" content={verification.yandex} />}

@@ -218,7 +218,7 @@ const payment = siteConfig.payment;
       <section aria-labelledby="checkout-shipping-title">
         <h2 id="checkout-shipping-title" class="text-2xl">{t(locale, 'checkout.shippingMethod')}</h2>
         <label class="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-maroon bg-white p-4">
-          <input type="radio" name="shipping" value="standard" checked class="mt-1 accent-[#6b1f2a]" />
+          <input type="radio" name="shipping" value="standard" checked class="mt-1 accent-maroon" />
           <span>
             <b>{t(locale, 'checkout.standard')} — Rs {siteConfig.deliveryFee}</b>
             <span class="mt-1 block text-[14px] text-muted">{t(locale, 'checkout.shippingNote')}</span>
@@ -232,7 +232,7 @@ const payment = siteConfig.payment;
           {t(locale, 'checkout.noCod')}
         </div>
         <label class="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4">
-          <input type="radio" name="payment" value="easypaisa" checked class="mt-1 accent-[#6b1f2a]" />
+          <input type="radio" name="payment" value="easypaisa" checked class="mt-1 accent-maroon" />
           <span>
             <b>{t(locale, 'checkout.easypaisa')}</b>
             <span class="mt-1 block text-[14.5px]">
@@ -245,7 +245,7 @@ const payment = siteConfig.payment;
       <section aria-labelledby="checkout-billing-title">
         <h2 id="checkout-billing-title" class="text-2xl">{t(locale, 'checkout.billing')}</h2>
         <label class="mt-3 flex cursor-pointer items-center gap-3 text-[15px]">
-          <input type="checkbox" name="sameBilling" checked class="accent-[#6b1f2a]" />
+          <input type="checkbox" name="sameBilling" checked class="accent-maroon" />
           {t(locale, 'checkout.sameAsShipping')}
         </label>
       </section>
