@@ -47,12 +47,18 @@ export function localeDisplayName(locale: Locale): string {
 /**
  * Localised URL for an unprefixed path (always with leading + trailing
  * slash, e.g. "/about-us/" -> "/ur/about-us/" for Urdu, unchanged for en).
+ * A #fragment (or ?query) is kept intact: the trailing slash belongs to
+ * the path part only, e.g. "/#shop" -> "/#shop" (not "/#shop/", which
+ * matches no element id and makes the link do nothing).
  */
 export function localizeUrl(path: string, locale: Locale): string {
   let p = path.startsWith('/') ? path : `/${path}`;
-  if (!p.endsWith('/')) p += '/';
-  if (locale === DEFAULT_LOCALE) return p;
-  return `/${locale}${p}`;
+  const marker = p.search(/[#?]/);
+  const suffix = marker >= 0 ? p.slice(marker) : '';
+  const base = marker >= 0 ? p.slice(0, marker) : p;
+  const withSlash = base.endsWith('/') ? base : `${base}/`;
+  const localized = locale === DEFAULT_LOCALE ? withSlash : `/${locale}${withSlash}`;
+  return localized + suffix;
 }
 
 /** The same page in another locale, given the current unprefixed path. */
