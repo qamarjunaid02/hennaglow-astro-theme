@@ -517,12 +517,14 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
                     </datalist>
                   </div>
                   <div class="field">
-                    <label for="pf-pack">Pack</label>
-                    <select id="pf-pack">
-                      <option>Single</option>
-                      <option>Pack of 3</option>
-                      <option>Pack of 5</option>
-                    </select>
+                    <label for="pf-pack-qty">Pack — kitne cones</label>
+                    <input id="pf-pack-qty" type="number" min="1" max="100" step="1" value="1" />
+                    <p class="note">1 = Single, 3 = Pack of 3 — jitne cones rakhne hain utne likhein.</p>
+                  </div>
+                  <div class="field">
+                    <label for="pf-rate">1 cone ka rate (Rs)</label>
+                    <input id="pf-rate" type="number" min="0" step="any" placeholder="jaise: 130" />
+                    <p class="note">Price khud ban jayegi: rate × pack (jaise 130 × 3 = 390).</p>
                   </div>
                   <div class="field">
                     <label for="pf-price">Price Rs *</label>
@@ -1193,7 +1195,11 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
           set('pf-id', p.id);
           set('pf-name', p.name ?? '');
           set('pf-type', p.type ?? 'Black Cones');
-          set('pf-pack', p.pack ?? 'Single');
+          set('pf-pack-qty', String(packQtyOf(p.pack ?? 'Single')));
+          set(
+            'pf-rate',
+            p.price ? String(Math.round((Number(p.price) / packQtyOf(p.pack ?? 'Single')) * 100) / 100) : '',
+          );
           set('pf-price', String(Number(p.price ?? 0)));
           set(
             'pf-original',
@@ -1304,6 +1310,31 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
         }
       });
 
+      // Pack helpers: "Pack of 3" -> 3, "Single" -> 1; label ulta.
+      function packQtyOf(pack: string): number {
+        const m = pack.match(/(\d+)/);
+        return m ? Math.max(1, Number.parseInt(m[1], 10)) : 1;
+      }
+
+      function packLabel(qty: number): string {
+        return qty <= 1 ? 'Single' : `Pack of ${qty}`;
+      }
+
+      // Price khud banayein: 1 cone ka rate × pack. Sirf rate ya pack
+      // badalne par chalta hai — Price haath se badli ho to wohi rehti hai.
+      function syncPackPrice(): void {
+        const qtyEl = document.getElementById('pf-pack-qty') as HTMLInputElement | null;
+        const rateEl = document.getElementById('pf-rate') as HTMLInputElement | null;
+        const priceEl = document.getElementById('pf-price') as HTMLInputElement | null;
+        if (!qtyEl || !rateEl || !priceEl) return;
+        const qty = Math.max(1, Number.parseInt(qtyEl.value, 10) || 1);
+        const rate = Number(rateEl.value) || 0;
+        if (rate > 0) priceEl.value = String(Math.round(rate * qty * 100) / 100);
+      }
+
+      document.getElementById('pf-pack-qty')?.addEventListener('input', syncPackPrice);
+      document.getElementById('pf-rate')?.addEventListener('input', syncPackPrice);
+
       document.getElementById('productForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!productMsg) return;
@@ -1313,6 +1344,8 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
           return;
         }
         const type = fieldVal('pf-type') || 'Black Cones';
+        // Pack: number input se label banayein (1 = Single, baqi Pack of N).
+        const packQty = Math.max(1, Number.parseInt(fieldVal('pf-pack-qty'), 10) || 1);
         const price = Math.max(0, Number(fieldVal('pf-price')) || 0);
         const originalRaw = fieldVal('pf-original');
         const originalPrice = originalRaw ? Math.max(price, Number(originalRaw) || price) : price;
@@ -1352,7 +1385,7 @@ const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c')
         const data = {
           id,
           name,
-          pack: fieldVal('pf-pack') || 'Single',
+          pack: packLabel(packQty),
           price,
           originalPrice,
           category: type,
