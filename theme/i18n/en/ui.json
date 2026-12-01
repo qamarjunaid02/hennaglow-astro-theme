@@ -184,8 +184,8 @@
     "added": "Added ✓",
     "viewDetails": "View details",
     "bulkTitle": "Ordering in bulk?",
-    "bulkText": "For more than 10 pieces of one product, please order on WhatsApp — we will confirm availability and a bulk price for you.",
-    "bulkWhatsAppMessage": "Hello! I want to place a bulk order for {name} x {qty}.",
+    "bulkText": "An order can have at most 10 cones in total. For more than 10 cones, please order on WhatsApp — we will confirm availability and a bulk price for you.",
+    "bulkWhatsAppMessage": "Hello! I want to place a bulk order for {total} cones in total ({name} x {qty}).",
     "bulkClose": "Continue"
   },
   "checkout": {

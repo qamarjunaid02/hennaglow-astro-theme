@@ -184,8 +184,8 @@
     "added": "شامل ہو گیا ✓",
     "viewDetails": "تفصیل دیکھیں",
     "bulkTitle": "Bulk order karna hai?",
-    "bulkText": "Aik product ki 10 se zyada quantity ke liye WhatsApp par order karein — hum availability aur bulk price confirm kar denge.",
-    "bulkWhatsAppMessage": "Assalam-o-Alaikum! Mujhe {name} x {qty} ka bulk order karna hai.",
+    "bulkText": "Aik order mein kul zyada se zyada 10 cones ho sakte hain. 10 se zyada cones ke liye WhatsApp par order karein — hum availability aur bulk price confirm kar denge.",
+    "bulkWhatsAppMessage": "Assalam-o-Alaikum! Mujhe kul {total} cones ka bulk order karna hai ({name} x {qty}).",
     "bulkClose": "Jari rakhein"
   },
   "checkout": {

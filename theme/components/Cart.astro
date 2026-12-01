@@ -75,7 +75,7 @@ const { locale } = Astro.props;
   </div>
 </aside>
 
-<!-- Bulk order popup: shown when one product's quantity goes above 10 -->
+<!-- Bulk order popup: shown when the total order goes above 10 cones -->
 <div
   id="bulk-modal"
   class="fixed inset-0 z-[60] hidden items-center justify-center p-5"
@@ -153,9 +153,15 @@ const { locale } = Astro.props;
       const parsed = JSON.parse(raw) as Record<string, number>;
       if (typeof parsed !== 'object' || parsed === null) return {};
       const cart: Record<string, number> = {};
+      let total = 0;
       for (const [id, qty] of Object.entries(parsed)) {
-        const n = Math.max(0, Math.min(10, Math.floor(Number(qty) || 0)));
-        if (n > 0) cart[id] = n;
+        // Total order limit: at most 10 cones across ALL products, not
+        // 10 per product — later lines are trimmed to what is left.
+        const n = Math.max(0, Math.min(10 - total, Math.floor(Number(qty) || 0)));
+        if (n > 0) {
+          cart[id] = n;
+          total += n;
+        }
       }
       return cart;
     } catch {
@@ -289,7 +295,7 @@ const { locale } = Astro.props;
     document.body.style.overflow = '';
   }
 
-  function showBulkPopup(product: ShopProduct, qty: number): void {
+  function showBulkPopup(product: ShopProduct, qty: number, total: number): void {
     if (!bulkModal) return;
     if (bulkProductEl) bulkProductEl.textContent = `${product.name} × ${qty}`;
     if (bulkWhatsappEl) {
@@ -297,7 +303,8 @@ const { locale } = Astro.props;
       const base = (data?.whatsapp ?? 'https://wa.me/923462428142').split('?')[0];
       const message = bulkMessageTemplate
         .replace('{name}', product.name)
-        .replace('{qty}', String(qty));
+        .replace('{qty}', String(qty))
+        .replace('{total}', String(total));
       bulkWhatsappEl.href = `${base}?text=${encodeURIComponent(message)}`;
     }
     bulkModal.classList.remove('hidden');
@@ -316,16 +323,19 @@ const { locale } = Astro.props;
   function addToCart(id: string, qty: number): void {
     const cart = readCart();
     const prevQty = cart[id] ?? 0;
+    // Total order limit: at most 10 cones across ALL products.
+    const totalOther = cartCount(cart) - prevQty;
+    const allowed = 10 - totalOther;
     const attempted = prevQty + qty;
-    cart[id] = Math.max(0, Math.min(10, attempted));
+    cart[id] = Math.max(0, Math.min(allowed, attempted));
     if (cart[id] === 0) delete cart[id];
     saveCart(cart);
     renderCart();
     openCart();
-    if (attempted > 10) {
+    if (attempted > allowed) {
       const data = readShopData();
       const product = data?.products.find((p) => p.id === id);
-      if (product) showBulkPopup(product, attempted);
+      if (product) showBulkPopup(product, attempted, totalOther + attempted);
     }
   }
 
@@ -369,10 +379,11 @@ const { locale } = Astro.props;
       const id = inc.dataset.cartInc ?? '';
       const prevQty = cart[id] ?? 0;
       const attempted = prevQty + 1;
-      if (attempted > 10) {
+      const total = cartCount(cart);
+      if (total + 1 > 10) {
         const data = readShopData();
         const product = data?.products.find((p) => p.id === id);
-        if (product) showBulkPopup(product, attempted);
+        if (product) showBulkPopup(product, attempted, total + 1);
         return;
       }
       cart[id] = attempted;

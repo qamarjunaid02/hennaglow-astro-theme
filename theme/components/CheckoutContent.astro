@@ -303,9 +303,14 @@ const payment = siteConfig.payment;
       const parsed = JSON.parse(localStorage.getItem(CART_KEY) ?? '{}');
       if (typeof parsed !== 'object' || parsed === null) return {};
       const cart: Record<string, number> = {};
+      let total = 0;
       for (const [id, qty] of Object.entries(parsed)) {
-        const n = Math.max(0, Math.min(10, Math.floor(Number(qty) || 0)));
-        if (n > 0) cart[id] = n;
+        // Total order limit: at most 10 cones across ALL products.
+        const n = Math.max(0, Math.min(10 - total, Math.floor(Number(qty) || 0)));
+        if (n > 0) {
+          cart[id] = n;
+          total += n;
+        }
       }
       return cart;
     } catch {
