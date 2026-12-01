@@ -528,7 +528,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
                   <div class="field">
                     <label for="pf-image-file">Picture upload karein</label>
                     <input id="pf-image-file" type="file" accept="image/*" />
-                    <p class="note">Phone se photo chunein — Save karte waqt upload ho jayegi (zyada se zyada 1200px). Photo chuni ho to wohi use hogi, warna upar wala Image URL.</p>
+                    <p class="note">Phone se photo chunein — Save karte waqt photo product ke saath save ho jayegi (800px tak chhoti kar di jati hai, koi kharcha nahi). Photo chuni ho to wohi use hogi, warna upar wala Image URL.</p>
                     <img id="pf-image-preview" class="img-preview" src="" alt="" style="display:none" />
                   </div>
                   <div class="field full">
@@ -655,8 +655,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
     <script>
       import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
       import { collection, query, orderBy, getDocs, doc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
-      import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-      import { getFirebaseAuth, getFirebaseDb, getFirebaseStorage, COLLECTIONS, ORDER_STATUSES } from '@theme/lib/firebase';
+      import { getFirebaseAuth, getFirebaseDb, COLLECTIONS, ORDER_STATUSES } from '@theme/lib/firebase';
 
       const auth = getFirebaseAuth();
       const db = getFirebaseDb();
@@ -1209,8 +1208,11 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         productIdTouched = true;
       });
 
-      // Picture ko web-friendly size mein resize karein (max 1200px),
-      // phir Firebase Storage mein upload karein aur download URL lein.
+      // Picture ko web-friendly size mein resize karein (max 800px) aur
+      // data URL banayein — photo Firestore mein product ke saath save
+      // hoti hai, is liye koi alag storage ya paid plan nahi chahiye.
+      // Data URL 700 KB se zyada ho to mana kar dein (Firestore ki
+      // document limit 1 MB hai).
       function resizeImage(file: File, maxSide: number): Promise<Blob> {
         return new Promise((resolve, reject) => {
           const img = new Image();
@@ -1247,13 +1249,22 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         });
       }
 
-      async function uploadProductImage(productId: string, file: File): Promise<string> {
-        const resized = await resizeImage(file, 1200);
-        const ext = resized.type === 'image/png' ? 'png' : 'jpg';
-        const path = `product-images/${productId}-${Date.now()}.${ext}`;
-        const storageRef = ref(getFirebaseStorage(), path);
-        await uploadBytes(storageRef, resized);
-        return await getDownloadURL(storageRef);
+      function blobToDataUrl(blob: Blob): Promise<string> {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result ?? ''));
+          reader.onerror = () => reject(new Error('Picture parhi nahi ja saki'));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function productImageDataUrl(file: File): Promise<string> {
+        const resized = await resizeImage(file, 800);
+        const dataUrl = await blobToDataUrl(resized);
+        if (dataUrl.length > 700 * 1024) {
+          throw new Error('Photo bohat bari hai — koi chhoti ya halki photo chunein');
+        }
+        return dataUrl;
       }
 
       document.getElementById('pf-image-file')?.addEventListener('change', (e) => {
@@ -1286,8 +1297,8 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
           ? allProducts.find((x) => x.id === editingProductId)
           : undefined;
         const id = editingProductId ?? slugify(fieldVal('pf-id') || name);
-        // Picture upload (agar photo chuni hai): pehle Firebase Storage
-        // mein upload karein, phir uska URL product mein save karein.
+        // Picture (agar photo chuni hai): pehle usay chhota karke data
+        // URL banayein, phir woh product ke saath save hogi.
         const fileInput = document.getElementById('pf-image-file') as HTMLInputElement | null;
         const file = fileInput?.files?.[0] ?? null;
         let imageUrl = fieldVal('pf-image') || '/images/cone-product.webp';
@@ -1297,13 +1308,13 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         if (file) {
           if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Upload ho raha hai…';
+            submitBtn.textContent = 'Save ho raha hai…';
           }
           try {
-            productMsg.innerHTML = '<div class="ok">Picture upload ho rahi hai…</div>';
-            imageUrl = await uploadProductImage(id, file);
+            productMsg.innerHTML = '<div class="ok">Picture tayyar ho rahi hai…</div>';
+            imageUrl = await productImageDataUrl(file);
           } catch (err) {
-            productMsg.innerHTML = `<div class="err">Picture upload nahi ho saki: ${escapeHtml((err as Error).message)}</div>`;
+            productMsg.innerHTML = `<div class="err">Picture save nahi ho saki: ${escapeHtml((err as Error).message)}</div>`;
             if (submitBtn) {
               submitBtn.disabled = false;
               submitBtn.textContent = 'Save Product';
