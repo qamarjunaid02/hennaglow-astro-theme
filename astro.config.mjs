@@ -16,7 +16,11 @@ export default defineConfig({
   site: siteConfig.url,
   trailingSlash: 'always',
   output: 'static',
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    // Admin panel is noindex and must never appear in the XML sitemap.
+    sitemap({ filter: (page) => !page.endsWith('/admin/') }),
+  ],
   vite: {
     plugins: [tailwindcss()],
     resolve: {

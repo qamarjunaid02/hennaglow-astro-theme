@@ -282,6 +282,9 @@ const payment = siteConfig.payment;
 </div>
 
 <script>
+  import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+  import { getFirebaseDb, COLLECTIONS } from '@theme/lib/firebase';
+
   const CART_KEY = 'hennaglow-cart';
   const EXPIRY_KEY = 'hennaglow-cart-expiry';
 
@@ -404,6 +407,48 @@ const payment = siteConfig.payment;
       const message = `Assalam-o-Alaikum, my order ${orderId} (${totalText}). Payment screenshot attached.`;
       waBtn.href = `https://wa.me/923462428142?text=${encodeURIComponent(message)}`;
     }
+
+    // Save the order to Firestore (admin panel). Fire-and-forget: the
+    // confirmation must show even if the save fails (e.g. Firestore rules
+    // not pasted yet) — the customer never sees a save error.
+    const fieldVal = (id: string): string =>
+      (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
+    const firstName = fieldVal('co-first-name');
+    const lastName = fieldVal('co-last-name');
+    const street = fieldVal('co-address');
+    const apartment = fieldVal('co-apartment');
+    const orderItems = ids
+      .map((id) => {
+        const product = data?.products.find((p) => p.id === id);
+        if (!product) return null;
+        return { id, name: product.name, price: product.price, qty: cart[id] };
+      })
+      .filter(
+        (it): it is { id: string; name: string; price: number; qty: number } => it !== null,
+      );
+    void (async () => {
+      try {
+        const db = getFirebaseDb();
+        await setDoc(doc(db, COLLECTIONS.orders, orderId), {
+          orderId,
+          customerName: `${firstName} ${lastName}`.trim(),
+          phone: fieldVal('co-phone'),
+          address: apartment ? `${street}, ${apartment}` : street,
+          city: fieldVal('co-city'),
+          items: orderItems,
+          subtotal,
+          deliveryFee: ids.length > 0 ? deliveryFee : 0,
+          total,
+          paymentMethod: 'Easypaisa',
+          status: 'payment_pending',
+          createdAt: serverTimestamp(),
+          screenshotUrl: '',
+          screenshotSource: 'whatsapp',
+        });
+      } catch (err) {
+        console.error('Order save failed (Firestore):', err);
+      }
+    })();
 
     localStorage.removeItem(CART_KEY);
     localStorage.removeItem(EXPIRY_KEY);

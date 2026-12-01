@@ -12,7 +12,7 @@ const BLOG_PAGE_SIZE = 12;
 // dynamic routes ([...]) and the 404 page.
 const pageFiles = Object.keys(import.meta.glob('./**/*.astro'));
 const staticPaths = pageFiles
-  .filter((file) => !file.includes('[') && !file.includes('404'))
+  .filter((file) => !file.includes('[') && !file.includes('404') && !file.includes('admin'))
   .map((file) => {
     const relative = file.replace(/^\.\//, '').replace(/\.astro$/, '');
     if (relative === 'index') return '/';

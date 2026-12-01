@@ -1,0 +1,387 @@
+---
+// HennaGlow admin panel — standalone page (no shop header, cart or nav).
+// Login with the Firebase admin account, then view orders newest-first
+// and update their status. This page is noindex and excluded from the
+// sitemap, robots.txt and the HTML sitemap page.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HennaGlow — Admin</title>
+    <meta name="description" content="HennaGlow admin panel — orders manage karein." />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        --maroon: #6b1f2a;
+        --maroon2: #8a2f3a;
+        --gold: #c9a227;
+        --cream: #fff8f0;
+        --cream2: #f7ead9;
+        --ink: #2b1b12;
+        --muted: #6d5a4e;
+        --line: #ecdcc8;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        color: var(--ink);
+        background: var(--cream);
+        line-height: 1.6;
+      }
+      h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--maroon); }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+      header { background: #fff; box-shadow: 0 1px 10px rgba(0, 0, 0, 0.08); }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      .brand { font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: var(--maroon); text-decoration: none; }
+      .brand span { color: var(--gold); }
+      .site-link { font-size: 14.5px; margin-right: 14px; color: var(--maroon); }
+      .btn {
+        display: inline-block;
+        background: var(--maroon);
+        color: #fff;
+        text-decoration: none;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-weight: 600;
+        border: 0;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .btn:hover { background: var(--maroon2); }
+      .btn-sm { padding: 6px 14px; font-size: 13.5px; }
+      .btn-outline { background: #fff; color: var(--maroon); border: 2px solid var(--maroon); }
+      .btn:disabled { background: #b9a89c; cursor: not-allowed; }
+      section { padding: 32px 0; }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 22px;
+        margin-bottom: 22px;
+      }
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+      .field input, .field select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d8c4ae;
+        border-radius: 10px;
+        font-size: 15px;
+        font-family: inherit;
+      }
+      .field input:focus, .field select:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+      .err { background: #fdecea; color: #8a1f1f; border: 1px solid #f0b4b4; border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
+      .ok { background: #e9f7ef; color: #1d5c33; border: 1px solid #a8d9b8; border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
+      .note { font-size: 13.5px; color: var(--muted); }
+      table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+      th, td { border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; vertical-align: top; }
+      th { color: var(--maroon); width: 130px; }
+      .badge {
+        display: inline-block;
+        background: var(--cream2);
+        color: var(--maroon);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .badge.pending { background: #fff3cd; color: #7a5b00; }
+      .badge.done { background: #e9f7ef; color: #1d5c33; }
+      .badge.cancel { background: #fdecea; color: #8a1f1f; }
+      .order-shot { max-width: 180px; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 6px; }
+      .login-box {
+        max-width: 420px;
+        margin: 60px auto;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 28px;
+      }
+      .login-box h1 { text-align: center; margin-bottom: 6px; }
+      .login-box p { text-align: center; color: var(--muted); font-size: 14.5px; margin-bottom: 20px; }
+      .login-box .btn { width: 100%; padding: 12px; }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      .status-row { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .status-row select {
+        padding: 8px 10px;
+        border: 1px solid #d8c4ae;
+        border-radius: 10px;
+        font-size: 14.5px;
+        font-family: inherit;
+      }
+      @media (max-width: 760px) { th { width: 96px; } table { font-size: 13.5px; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="nav">
+        <a class="brand" href="/">Henna<span>Glow</span> Admin</a>
+        <div>
+          <a href="/" class="site-link">Site dekhein</a>
+          <button class="btn btn-sm btn-outline" id="logoutBtn" type="button" style="display:none">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <!-- LOGIN -->
+      <div class="login-box" id="loginBox">
+        <h1>Admin Login</h1>
+        <p>Sirf pehle se bana hua admin account login kar sakta hai. Yahan koi sign-up nahi hai.</p>
+        <div id="loginMsg"></div>
+        <form id="loginForm">
+          <div class="field">
+            <label for="adminEmail">Email</label>
+            <input
+              id="adminEmail"
+              type="email"
+              required
+              autocomplete="username"
+              placeholder="aapki-email@example.com"
+            />
+          </div>
+          <div class="field">
+            <label for="adminPass">Password</label>
+            <input
+              id="adminPass"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Password"
+            />
+          </div>
+          <button class="btn" type="submit">Login</button>
+        </form>
+      </div>
+
+      <!-- PANEL -->
+      <div id="panel" style="display:none">
+        <section>
+          <div class="panel-head">
+            <h2>Orders <span id="orderCount"></span></h2>
+            <button class="btn btn-sm btn-outline" id="refreshBtn" type="button">Refresh</button>
+          </div>
+          <p class="note" style="margin: 8px 0 12px">
+            Naye orders sab se upar. Payment screenshot WhatsApp par aata hai — dekh kar verify
+            karein, phir status badlein: Payment Pending → Confirmed → Packed → Shipped →
+            Delivered (ya Cancelled).
+          </p>
+          <div id="panelMsg"></div>
+          <div id="orderList"><p class="note">Load ho raha hai…</p></div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
+      import { collection, query, orderBy, getDocs, doc, updateDoc } from 'firebase/firestore';
+      import { getFirebaseAuth, getFirebaseDb, COLLECTIONS, ORDER_STATUSES } from '@theme/lib/firebase';
+
+      const auth = getFirebaseAuth();
+      const db = getFirebaseDb();
+
+      const STATUS_LABELS: Record<string, string> = {
+        payment_pending: 'Payment Pending',
+        confirmed: 'Confirmed',
+        packed: 'Packed',
+        shipped: 'Shipped',
+        delivered: 'Delivered',
+        cancelled: 'Cancelled',
+      };
+
+      const loginBox = document.getElementById('loginBox');
+      const panel = document.getElementById('panel');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const loginMsg = document.getElementById('loginMsg');
+      const panelMsg = document.getElementById('panelMsg');
+      const orderListEl = document.getElementById('orderList');
+      const orderCountEl = document.getElementById('orderCount');
+
+      function escapeHtml(s: unknown): string {
+        return String(s ?? '').replace(/[&<>"']/g, (c) => {
+          const map: Record<string, string> = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+          };
+          return map[c] ?? c;
+        });
+      }
+
+      function formatRs(amount: number): string {
+        return `Rs ${amount.toLocaleString('en-PK')}`;
+      }
+
+      function statusClass(status: string): string {
+        if (status === 'cancelled') return 'cancel';
+        if (status === 'delivered') return 'done';
+        if (status === 'payment_pending') return 'pending';
+        return '';
+      }
+
+      // ---------- auth ----------
+      document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = (document.getElementById('adminEmail') as HTMLInputElement | null)?.value.trim() ?? '';
+        const pass = (document.getElementById('adminPass') as HTMLInputElement | null)?.value ?? '';
+        if (!loginMsg) return;
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+          loginMsg.innerHTML = '';
+        } catch (err) {
+          const code = (err as { code?: string }).code ?? '';
+          loginMsg.innerHTML =
+            '<div class="err">Login nahi ho saka — email ya password ghalat hai.' +
+            (code ? ` (${escapeHtml(code)})` : '') +
+            '</div>';
+        }
+      });
+
+      logoutBtn?.addEventListener('click', () => {
+        void signOut(auth);
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          if (loginBox) loginBox.style.display = 'none';
+          if (panel) panel.style.display = 'block';
+          if (logoutBtn) logoutBtn.style.display = 'inline-block';
+          void loadOrders();
+        } else {
+          if (loginBox) loginBox.style.display = 'block';
+          if (panel) panel.style.display = 'none';
+          if (logoutBtn) logoutBtn.style.display = 'none';
+        }
+      });
+
+      document.getElementById('refreshBtn')?.addEventListener('click', () => {
+        void loadOrders();
+      });
+
+      // ---------- orders ----------
+      interface OrderItem {
+        id?: string;
+        name?: string;
+        price?: number;
+        qty?: number;
+      }
+      interface OrderDoc {
+        id: string;
+        orderId?: string;
+        customerName?: string;
+        phone?: string;
+        address?: string;
+        city?: string;
+        items?: OrderItem[];
+        subtotal?: number;
+        deliveryFee?: number;
+        total?: number;
+        paymentMethod?: string;
+        status?: string;
+        createdAt?: { toDate?: () => Date };
+        screenshotUrl?: string;
+      }
+
+      async function loadOrders(): Promise<void> {
+        if (!orderListEl) return;
+        try {
+          const snap = await getDocs(
+            query(collection(db, COLLECTIONS.orders), orderBy('createdAt', 'desc')),
+          );
+          const orders: OrderDoc[] = [];
+          snap.forEach((d) => orders.push({ id: d.id, ...(d.data() as Omit<OrderDoc, 'id'>) }));
+          if (orderCountEl) orderCountEl.textContent = orders.length ? `(${orders.length})` : '';
+          if (!orders.length) {
+            orderListEl.innerHTML = '<p class="note">Abhi koi order nahi hai.</p>';
+            return;
+          }
+          orderListEl.innerHTML = orders
+            .map((o) => {
+              const date =
+                o.createdAt && o.createdAt.toDate
+                  ? o.createdAt.toDate().toLocaleString('en-PK')
+                  : '';
+              const status = o.status ?? 'payment_pending';
+              const items = Array.isArray(o.items) ? o.items : [];
+              const itemsHtml =
+                items.length > 0
+                  ? items
+                      .map(
+                        (it) =>
+                          `${escapeHtml(it.name ?? '')} × ${Number(it.qty ?? 0)} @ ${formatRs(Number(it.price ?? 0))}`,
+                      )
+                      .join('<br />')
+                  : '—';
+              return `<div class="card" style="padding:18px">
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                  <div><b>Order ID:</b> ${escapeHtml(o.orderId ?? o.id)}<br /><span class="note">${escapeHtml(date)}</span></div>
+                  <span class="badge ${statusClass(status)}">${escapeHtml(STATUS_LABELS[status] ?? status)}</span>
+                </div>
+                <table style="margin-top:10px"><tbody>
+                  <tr><th>Customer</th><td>${escapeHtml(o.customerName ?? '')} — ${escapeHtml(o.phone ?? '')}</td></tr>
+                  <tr><th>Address</th><td>${escapeHtml(o.address ?? '')}, ${escapeHtml(o.city ?? '')}</td></tr>
+                  <tr><th>Items</th><td>${itemsHtml}</td></tr>
+                  <tr><th>Subtotal</th><td>${formatRs(Number(o.subtotal ?? 0))}</td></tr>
+                  <tr><th>Delivery</th><td>${formatRs(Number(o.deliveryFee ?? 0))}</td></tr>
+                  <tr><th>Total</th><td><b>${formatRs(Number(o.total ?? 0))}</b> (${escapeHtml(o.paymentMethod ?? 'Easypaisa')})</td></tr>
+                </tbody></table>
+                ${
+                  o.screenshotUrl
+                    ? `<p style="margin-top:10px"><b>Payment screenshot:</b><a href="${escapeHtml(o.screenshotUrl)}" target="_blank" rel="noopener"><img class="order-shot" src="${escapeHtml(o.screenshotUrl)}" alt="Payment screenshot" /></a></p>`
+                    : '<p class="note" style="margin-top:10px">Payment screenshot WhatsApp par aayega (screenshot upload abhi band hai).</p>'
+                }
+                <div class="status-row">
+                  <label for="st-${escapeHtml(o.id)}"><b>Status:</b></label>
+                  <select id="st-${escapeHtml(o.id)}">${ORDER_STATUSES.map(
+                    (s) =>
+                      `<option value="${s}" ${s === status ? 'selected' : ''}>${STATUS_LABELS[s] ?? s}</option>`,
+                  ).join('')}</select>
+                  <button class="btn btn-sm" type="button" data-status="${escapeHtml(o.id)}">Update Status</button>
+                </div>
+              </div>`;
+            })
+            .join('');
+          orderListEl.querySelectorAll('[data-status]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              const id = (b as HTMLElement).getAttribute('data-status') ?? '';
+              const select = document.getElementById(`st-${id}`) as HTMLSelectElement | null;
+              const val = select?.value ?? '';
+              if (!panelMsg) return;
+              try {
+                await updateDoc(doc(db, COLLECTIONS.orders, id), { status: val });
+                panelMsg.innerHTML = `<div class="ok">Order status update ho gaya: ${escapeHtml(STATUS_LABELS[val] ?? val)}</div>`;
+                void loadOrders();
+              } catch (err) {
+                panelMsg.innerHTML = `<div class="err">Status update nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
+              }
+            });
+          });
+        } catch (err) {
+          const code = (err as { code?: string }).code ?? '';
+          const hint =
+            code === 'permission-denied'
+              ? ' Firestore rules abhi publish nahi hue — Firebase console → Firestore → Rules mein firestore.rules paste karein aur Publish karein.'
+              : '';
+          orderListEl.innerHTML = `<div class="err">Orders load nahi ho sake: ${escapeHtml((err as Error).message)}${escapeHtml(hint)}</div>`;
+        }
+      }
+    </script>
+  </body>
+</html>
