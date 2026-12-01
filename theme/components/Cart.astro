@@ -151,7 +151,13 @@ const { locale } = Astro.props;
       const raw = localStorage.getItem(CART_KEY);
       if (!raw) return {};
       const parsed = JSON.parse(raw) as Record<string, number>;
-      return typeof parsed === 'object' && parsed !== null ? parsed : {};
+      if (typeof parsed !== 'object' || parsed === null) return {};
+      const cart: Record<string, number> = {};
+      for (const [id, qty] of Object.entries(parsed)) {
+        const n = Math.max(0, Math.min(10, Math.floor(Number(qty) || 0)));
+        if (n > 0) cart[id] = n;
+      }
+      return cart;
     } catch {
       return {};
     }
@@ -310,15 +316,16 @@ const { locale } = Astro.props;
   function addToCart(id: string, qty: number): void {
     const cart = readCart();
     const prevQty = cart[id] ?? 0;
-    cart[id] = Math.max(0, prevQty + qty);
+    const attempted = prevQty + qty;
+    cart[id] = Math.max(0, Math.min(10, attempted));
     if (cart[id] === 0) delete cart[id];
     saveCart(cart);
     renderCart();
     openCart();
-    if (cart[id] > 10 && prevQty <= 10) {
+    if (attempted > 10) {
       const data = readShopData();
       const product = data?.products.find((p) => p.id === id);
-      if (product) showBulkPopup(product, cart[id]);
+      if (product) showBulkPopup(product, attempted);
     }
   }
 
@@ -361,14 +368,16 @@ const { locale } = Astro.props;
       const cart = readCart();
       const id = inc.dataset.cartInc ?? '';
       const prevQty = cart[id] ?? 0;
-      cart[id] = prevQty + 1;
-      saveCart(cart);
-      renderCart();
-      if (cart[id] > 10 && prevQty <= 10) {
+      const attempted = prevQty + 1;
+      if (attempted > 10) {
         const data = readShopData();
         const product = data?.products.find((p) => p.id === id);
-        if (product) showBulkPopup(product, cart[id]);
+        if (product) showBulkPopup(product, attempted);
+        return;
       }
+      cart[id] = attempted;
+      saveCart(cart);
+      renderCart();
       return;
     }
     const dec = target.closest<HTMLElement>('[data-cart-dec]');

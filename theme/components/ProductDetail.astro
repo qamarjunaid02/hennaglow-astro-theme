@@ -93,7 +93,7 @@ function stars(rating: number): string {
             type="number"
             value="1"
             min="1"
-            max="99"
+            max="10"
             inputmode="numeric"
             class="w-12 border-0 text-center text-[15px] font-bold outline-none"
             aria-label={t(locale, 'product.qty')}
@@ -148,7 +148,13 @@ function stars(rating: number): string {
   });
   document.getElementById('qty-inc')?.addEventListener('click', () => {
     if (!qtyInput) return;
-    qtyInput.value = String(Math.min(99, (Number.parseInt(qtyInput.value, 10) || 1) + 1));
+    qtyInput.value = String(Math.min(10, (Number.parseInt(qtyInput.value, 10) || 1) + 1));
+  });
+  qtyInput?.addEventListener('change', () => {
+    if (!qtyInput) return;
+    qtyInput.value = String(
+      Math.min(10, Math.max(1, Number.parseInt(qtyInput.value, 10) || 1)),
+    );
   });
 
   const fmt = (d: Date): string =>
