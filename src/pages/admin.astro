@@ -3,13 +3,16 @@
 // Login with the Firebase admin account, then manage orders (newest-first,
 // status updates), products and reviews in Firestore. This page is noindex
 // and excluded from the sitemap, robots.txt and the HTML sitemap page.
-import { products, reviews } from '@theme/lib/shop';
+import productsConfig from '@theme/config/products.json';
+import reviewsConfig from '@theme/config/reviews.json';
 
-// Seed data (Firestore khali ho to "Seed karein" se yehi 9 products / 6
-// reviews Firestore mein likhe jate hain). `<` ko \u003c se replace kiya
-// gaya hai taake JSON <script> tag ke andar valid rahe.
-const seedProductsJson = JSON.stringify(products).replaceAll('<', '\\u003c');
-const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
+// Seed data hamesha local JSON config se aata hai (products.json /
+// reviews.json), Firestore se nahi — taake "Seed karein" aur "Naya catalogue
+// lagayen" hamesha repo ka current catalogue likhein, chahe Firestore mein
+// kuch bhi ho. `<` ko \u003c se replace kiya gaya hai taake JSON <script>
+// tag ke andar valid rahe.
+const seedProductsJson = JSON.stringify(productsConfig).replaceAll('<', '\\u003c');
+const seedReviewsJson = JSON.stringify(reviewsConfig).replaceAll('<', '\\u003c');
 ---
 
 <!doctype html>
@@ -478,13 +481,14 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
               </div>
               <div class="topbar-actions">
                 <button class="btn btn-sm btn-outline" id="refreshProductsBtn" type="button">Refresh</button>
+                <button class="btn btn-sm btn-outline" id="replaceCatalogueBtn" type="button">Naya catalogue lagayen</button>
                 <button class="btn btn-sm" id="addProductBtn" type="button">+ Add Product</button>
               </div>
             </div>
 
             <div id="productMsg"></div>
             <div class="seed-box" id="productSeed" style="display:none">
-              <p><b>Firestore mein abhi koi product nahi hai.</b> Site abhi JSON config se chal rahi hai. Pehle se tayyar 9 products Firestore mein likhne ke liye Seed karein.</p>
+              <p><b>Firestore mein abhi koi product nahi hai.</b> Site abhi JSON config se chal rahi hai. Pehle se tayyar 10 products Firestore mein likhne ke liye Seed karein.</p>
               <button class="btn btn-sm" id="seedProductsBtn" type="button">Seed karein</button>
             </div>
 
@@ -503,11 +507,13 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
                   </div>
                   <div class="field">
                     <label for="pf-type">Type</label>
-                    <input id="pf-type" type="text" list="typeList" value="Fresh Cones" />
+                    <input id="pf-type" type="text" list="typeList" value="Black Cones" />
                     <datalist id="typeList">
-                      <option value="Fresh Cones"></option>
-                      <option value="Bridal Cones"></option>
-                      <option value="Arabic Cones"></option>
+                      <option value="Black Cones"></option>
+                      <option value="Red Cones"></option>
+                      <option value="Brown Cones"></option>
+                      <option value="Nail Arq"></option>
+                      <option value="Practice Cones"></option>
                     </datalist>
                   </div>
                   <div class="field">
@@ -611,7 +617,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
                   </div>
                   <div class="field">
                     <label for="rf-type">Type</label>
-                    <input id="rf-type" type="text" list="typeList" value="Fresh Cones" />
+                    <input id="rf-type" type="text" list="typeList" value="Black Cones" />
                   </div>
                   <div class="field">
                     <label for="rf-rating">Rating</label>
@@ -722,14 +728,19 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
         );
       }
 
-      // Catalogue mein typeSlug fresh / bridal / arabic hain (fresh-cones nahi),
-      // is liye teenon types ka slug yahin se milta hai; koi naya type ho to
-      // slugify se ban jata hai.
+      // Catalogue mein typeSlug black / red / brown / nail-arq / practice hain
+      // (black-cones nahi), is liye types ka slug yahin se milta hai; koi naya
+      // type ho to slugify se ban jata hai.
       function typeSlugFor(type: string): string {
         const t = type.trim().toLowerCase();
         if (t === 'fresh cones' || t === 'fresh') return 'fresh';
         if (t === 'bridal cones' || t === 'bridal') return 'bridal';
         if (t === 'arabic cones' || t === 'arabic') return 'arabic';
+        if (t === 'black cones' || t === 'black') return 'black';
+        if (t === 'red cones' || t === 'red') return 'red';
+        if (t === 'brown cones' || t === 'brown') return 'brown';
+        if (t === 'nail arq') return 'nail-arq';
+        if (t === 'practice cones' || t === 'practice') return 'practice';
         return slugify(type);
       }
 
@@ -1181,7 +1192,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
           };
           set('pf-id', p.id);
           set('pf-name', p.name ?? '');
-          set('pf-type', p.type ?? 'Fresh Cones');
+          set('pf-type', p.type ?? 'Black Cones');
           set('pf-pack', p.pack ?? 'Single');
           set('pf-price', String(Number(p.price ?? 0)));
           set(
@@ -1301,7 +1312,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
           productMsg.innerHTML = '<div class="err">Product ka naam zaroori hai.</div>';
           return;
         }
-        const type = fieldVal('pf-type') || 'Fresh Cones';
+        const type = fieldVal('pf-type') || 'Black Cones';
         const price = Math.max(0, Number(fieldVal('pf-price')) || 0);
         const originalRaw = fieldVal('pf-original');
         const originalPrice = originalRaw ? Math.max(price, Number(originalRaw) || price) : price;
@@ -1398,6 +1409,36 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
 
       document.getElementById('seedProductsBtn')?.addEventListener('click', () => {
         void seedProducts();
+      });
+
+      // Purana catalogue delete karke naya catalogue (seed JSON) lagayen.
+      async function replaceCatalogue(): Promise<void> {
+        if (!productMsg) return;
+        const list = seedData('seed-products');
+        if (
+          !confirm(
+            `Purane saare products delete ho jayenge aur naya catalogue (${list.length} products) lag jayega. Continue karein?`,
+          )
+        )
+          return;
+        const btn = document.getElementById('replaceCatalogueBtn') as HTMLButtonElement | null;
+        if (btn) btn.disabled = true;
+        try {
+          const snap = await getDocs(collection(db, COLLECTIONS.products));
+          for (const d of snap.docs) {
+            await deleteDoc(doc(db, COLLECTIONS.products, d.id));
+          }
+          await seedProducts();
+          productMsg.innerHTML = `<div class="ok">Naya catalogue lag gaya (${list.length} products). ${escapeHtml(PUBLISH_NOTE)}</div>`;
+        } catch (err) {
+          productMsg.innerHTML = `<div class="err">Catalogue replace nahi ho saka: ${escapeHtml((err as Error).message)}</div>`;
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      document.getElementById('replaceCatalogueBtn')?.addEventListener('click', () => {
+        void replaceCatalogue();
       });
 
       // ---------- reviews ----------
@@ -1519,7 +1560,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
           };
           set('rf-name', r.name ?? '');
           set('rf-city', r.city ?? '');
-          set('rf-type', r.type ?? 'Fresh Cones');
+          set('rf-type', r.type ?? 'Black Cones');
           set('rf-rating', String(Math.max(1, Math.min(5, Math.round(Number(r.rating ?? 5))))));
           set('rf-text', r.text ?? '');
         }
@@ -1541,7 +1582,7 @@ const seedReviewsJson = JSON.stringify(reviews).replaceAll('<', '\\u003c');
           reviewMsg.innerHTML = '<div class="err">Review ke liye naam aur review likhna zaroori hai.</div>';
           return;
         }
-        const type = fieldVal('rf-type') || 'Fresh Cones';
+        const type = fieldVal('rf-type') || 'Black Cones';
         const rating = Math.max(1, Math.min(5, Number(fieldVal('rf-rating')) || 5));
         try {
           if (editingReviewId) {
