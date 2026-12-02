@@ -4,6 +4,7 @@ import { localizeUrl, t } from '@theme/i18n';
 import siteConfig from '@theme/config/site.json';
 import navigationConfig from '@theme/config/navigation.json';
 import LanguageSwitcher from '@theme/components/LanguageSwitcher.astro';
+import MahroshWordmark from '@theme/components/MahroshWordmark.astro';
 
 export interface Props {
   locale: Locale;
@@ -28,7 +29,7 @@ const nav = navigationConfig.header;
         class="h-11 w-11 rounded-full"
       />
       <span class="flex flex-col leading-none">
-        <span class="font-script text-[32px] font-normal leading-none text-maroon">Mahrosh</span>
+        <MahroshWordmark class="h-[31px] w-auto shrink-0 text-maroon" />
         <span class="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-maroon">Mehndi Cones</span>
       </span>
     </a>
