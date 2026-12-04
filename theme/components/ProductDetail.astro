@@ -42,13 +42,14 @@ function stars(rating: number): string {
 </nav>
 
 <div class="mt-6 grid gap-8 md:grid-cols-2">
-  <div class="relative">
+  <div id="photo-zoom" class="relative cursor-zoom-in overflow-hidden rounded-[18px] border border-line">
     <img
+      id="photo-zoom-img"
       src={product.image}
       alt={product.name}
       width="1152"
       height="2048"
-      class="block aspect-[9/16] w-full rounded-[18px] border border-line object-cover object-top"
+      class="block aspect-[9/16] w-full object-cover object-top transition-transform duration-200 will-change-transform"
     />
     {
       pct > 0 && (
@@ -178,6 +179,37 @@ function stars(rating: number): string {
   setText('ordered', fmt(today));
   setText('ready', `${fmt(add(1))} – ${fmt(add(2))}`);
   setText('delivered', `${fmt(add(3))} – ${fmt(add(5))}`);
+
+  // Magnifier: hover zooms the product photo 2x, following the cursor;
+  // on touch screens a tap toggles the zoom.
+  const zoomBox = document.getElementById('photo-zoom');
+  const zoomImg = document.getElementById('photo-zoom-img') as HTMLElement | null;
+  if (zoomBox && zoomImg) {
+    const setOrigin = (clientX: number, clientY: number): void => {
+      const r = zoomBox.getBoundingClientRect();
+      const x = ((clientX - r.left) / r.width) * 100;
+      const y = ((clientY - r.top) / r.height) * 100;
+      zoomImg.style.transformOrigin = `${x}% ${y}%`;
+    };
+    zoomBox.addEventListener('mousemove', (e) => {
+      setOrigin(e.clientX, e.clientY);
+      zoomImg.style.transform = 'scale(2)';
+      zoomBox.style.cursor = 'zoom-out';
+    });
+    zoomBox.addEventListener('mouseleave', () => {
+      zoomImg.style.transform = 'scale(1)';
+      zoomBox.style.cursor = 'zoom-in';
+    });
+    zoomBox.addEventListener('click', (e) => {
+      if (!window.matchMedia('(hover: none)').matches) return;
+      if (zoomImg.style.transform === 'scale(2)') {
+        zoomImg.style.transform = 'scale(1)';
+      } else {
+        setOrigin(e.clientX, e.clientY);
+        zoomImg.style.transform = 'scale(2)';
+      }
+    });
+  }
 </script>
 
 <!-- Videos -->
